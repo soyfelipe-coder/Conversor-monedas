@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#0E1115</color>
+    <color name="superficie">#181D24</color>
+    <color name="borde">#2A313B</color>
+    <color name="texto">#E8ECF1</color>
+    <color name="texto_secundario">#9AA4B2</color>
+    <color name="acento">#46C2A0</color>
+    <color name="sobre_acento">#06231B</color>
+    <color name="acento_suave">#15302A</color>
+    <color name="aviso_fondo">#3A2D0C</color>
+    <color name="aviso_texto">#FFD675</color>
+</resources>

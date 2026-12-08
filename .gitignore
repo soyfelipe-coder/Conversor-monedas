@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.DS_Store
+# Firma del release: nunca se versiona
+keystore.properties
+*.jks
+*.keystore

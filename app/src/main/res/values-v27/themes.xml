@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Desde Android 8.1, la barra de navegación también puede tener íconos oscuros. -->
+    <style name="Tema" parent="TemaBase">
+        <item name="android:windowLightNavigationBar">@bool/barras_claras</item>
+    </style>
+</resources>

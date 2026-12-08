@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_nombre">Conversor</string>
+    <string name="subtitulo">Pesos, reales y dólares al instante</string>
+
+    <string name="actualizar">Actualizar</string>
+    <string name="actualizando">Actualizando…</string>
+    <string name="estado_buscando">Buscando cotizaciones…</string>
+    <string name="estado_guardada">Última cotización: %1$s</string>
+    <string name="estado_al_dia">Cotizaciones al día · %1$s</string>
+    <string name="estado_sin_conexion">Sin conexión. Se usa la última cotización, del %1$s.</string>
+    <string name="estado_fuente">DolarApi no responde. Se usa la última cotización, del %1$s.</string>
+    <string name="estado_sin_conexion_sin_datos">Sin conexión y todavía no hay cotizaciones guardadas. Conectate y tocá Actualizar.</string>
+    <string name="estado_fuente_sin_datos">DolarApi no responde y todavía no hay cotizaciones guardadas. Probá de nuevo en un rato.</string>
+
+    <string name="tipo_dolar">Dólar</string>
+    <string name="casa_oficial">oficial</string>
+    <string name="casa_blue">blue</string>
+    <string name="casa_mep">MEP</string>
+    <string name="casa_tarjeta">tarjeta</string>
+    <string name="opcion_oficial">Oficial</string>
+    <string name="opcion_blue">Blue</string>
+    <string name="opcion_mep">MEP</string>
+    <string name="opcion_tarjeta">Tarjeta</string>
+
+    <string name="ars_bandera" translatable="false">🇦🇷</string>
+    <string name="brl_bandera" translatable="false">🇧🇷</string>
+    <string name="usd_bandera" translatable="false">🇺🇸</string>
+    <string name="ars_nombre">Peso argentino</string>
+    <string name="brl_nombre">Real brasileño</string>
+    <string name="usd_nombre">Dólar estadounidense</string>
+    <string name="ars_codigo" translatable="false">ARS</string>
+    <string name="brl_codigo" translatable="false">BRL</string>
+    <string name="usd_codigo" translatable="false">USD</string>
+    <string name="cero" translatable="false">0</string>
+
+    <string name="cotizacion_titulo">Cotización (venta)</string>
+    <string name="dolar_casa">Dólar %1$s</string>
+    <string name="real_oficial">Real oficial</string>
+    <string name="detalle_cotizacion">Compra %1$s · %2$s</string>
+    <string name="sin_dato">Sin dato</string>
+    <string name="nota_fuente">Las conversiones usan el valor de venta. Fuente: DolarApi.com</string>
+</resources>

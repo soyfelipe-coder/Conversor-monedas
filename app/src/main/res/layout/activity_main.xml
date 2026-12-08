@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <!-- Toma el foco para que ningún campo lo tenga al abrir (y no salga el teclado solo). -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="24dp">
+
+        <TextView
+            style="@style/Titulo"
+            android:accessibilityHeading="true"
+            android:text="@string/app_nombre" />
+
+        <TextView
+            style="@style/Subtitulo"
+            android:text="@string/subtitulo" />
+
+        <!-- Estado de las cotizaciones y botón para actualizarlas -->
+        <LinearLayout
+            android:id="@+id/fila_estado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/estado_normal"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="0dp">
+
+            <TextView
+                android:id="@+id/estado"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:accessibilityLiveRegion="polite"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:textColor="@color/texto_secundario"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/actualizar"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="?android:attr/selectableItemBackground"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:minHeight="48dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="@string/actualizar"
+                android:textColor="@color/boton_texto"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <!-- Tipo de dólar -->
+        <TextView
+            style="@style/Etiqueta"
+            android:layout_marginTop="20dp"
+            android:text="@string/tipo_dolar" />
+
+        <RadioGroup
+            android:id="@+id/selector_dolar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/segmento_fondo"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <RadioButton
+                android:id="@+id/casa_oficial"
+                style="@style/Segmento"
+                android:text="@string/opcion_oficial" />
+
+            <RadioButton
+                android:id="@+id/casa_blue"
+                style="@style/Segmento"
+                android:text="@string/opcion_blue" />
+
+            <RadioButton
+                android:id="@+id/casa_mep"
+                style="@style/Segmento"
+                android:text="@string/opcion_mep" />
+
+            <RadioButton
+                android:id="@+id/casa_tarjeta"
+                style="@style/Segmento"
+                android:text="@string/opcion_tarjeta" />
+        </RadioGroup>
+
+        <!-- Pesos -->
+        <LinearLayout
+            android:id="@+id/tarjeta_ars"
+            style="@style/Tarjeta"
+            android:layout_marginTop="20dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/Bandera"
+                    android:text="@string/ars_bandera" />
+
+                <TextView
+                    style="@style/NombreMoneda"
+                    android:labelFor="@id/monto_ars"
+                    android:text="@string/ars_nombre" />
+
+                <TextView
+                    style="@style/CodigoMoneda"
+                    android:text="@string/ars_codigo" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/monto_ars"
+                style="@style/Monto"
+                android:importantForAutofill="no" />
+        </LinearLayout>
+
+        <!-- Reales -->
+        <LinearLayout
+            android:id="@+id/tarjeta_brl"
+            style="@style/Tarjeta">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/Bandera"
+                    android:text="@string/brl_bandera" />
+
+                <TextView
+                    style="@style/NombreMoneda"
+                    android:labelFor="@id/monto_brl"
+                    android:text="@string/brl_nombre" />
+
+                <TextView
+                    style="@style/CodigoMoneda"
+                    android:text="@string/brl_codigo" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/monto_brl"
+                style="@style/Monto"
+                android:importantForAutofill="no" />
+        </LinearLayout>
+
+        <!-- Dólares -->
+        <LinearLayout
+            android:id="@+id/tarjeta_usd"
+            style="@style/Tarjeta">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/Bandera"
+                    android:text="@string/usd_bandera" />
+
+                <TextView
+                    style="@style/NombreMoneda"
+                    android:labelFor="@id/monto_usd"
+                    android:text="@string/usd_nombre" />
+
+                <TextView
+                    style="@style/CodigoMoneda"
+                    android:text="@string/usd_codigo" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/monto_usd"
+                style="@style/Monto"
+                android:importantForAutofill="no" />
+        </LinearLayout>
+
+        <!-- Cotización usada -->
+        <LinearLayout
+            style="@style/Panel"
+            android:layout_marginTop="20dp">
+
+            <TextView
+                style="@style/Etiqueta"
+                android:text="@string/cotizacion_titulo" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/nombre_dolar"
+                    style="@style/NombreCotizacion" />
+
+                <TextView
+                    android:id="@+id/venta_dolar"
+                    style="@style/ValorCotizacion" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/detalle_dolar"
+                style="@style/DetalleCotizacion" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/NombreCotizacion"
+                    android:text="@string/real_oficial" />
+
+                <TextView
+                    android:id="@+id/venta_real"
+                    style="@style/ValorCotizacion" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/detalle_real"
+                style="@style/DetalleCotizacion" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Nota"
+            android:layout_marginTop="12dp"
+            android:text="@string/nota_fuente" />
+    </LinearLayout>
+</ScrollView>
