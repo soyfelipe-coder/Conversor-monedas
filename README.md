@@ -5,16 +5,17 @@ App de Android que convierte entre **pesos argentinos, reales y dólares** al in
 - **Cotizaciones en tiempo real** de [DolarApi.com](https://dolarapi.com) (gratuita y sin clave): se actualizan al abrir la app, cada 60 segundos mientras está a la vista y con el botón **Actualizar**.
 - **Dólar a elección:** oficial, blue, MEP o tarjeta. La app recuerda el último elegido.
 - **Real oficial** (la cotización del real en Argentina), independiente del dólar elegido. Entre dólares y reales se convierte pasando por los pesos.
-- Se convierte con el **valor de venta**; la pantalla también muestra la compra y la fecha de cada cotización.
+- **Valor a elección:** se convierte con el **promedio entre compra y venta** (por defecto), con la compra o con la venta. La app recuerda el último elegido. La pantalla muestra la compra, la venta y la fecha de cada cotización.
 - **Sin conexión:** usa la última cotización obtenida y lo avisa con la fecha en que se obtuvo. Si DolarApi no responde, lo dice aparte.
-- **Liviana:** un APK de unos 35 KB, sin librerías externas (solo el framework de Android) y sin procesos en segundo plano.
-- **No queda nada en memoria al cerrarla:** el botón Atrás cierra la app del todo (termina su proceso y la saca de las recientes). En el teléfono solo se guardan la última cotización y el tipo de dólar elegido; los montos que se escriben no se guardan, y nada se copia a la nube ni a otro teléfono.
+- **Liviana:** un APK de menos de 40 KB, sin librerías externas (solo el framework de Android) y sin procesos en segundo plano.
+- **No queda nada en memoria al cerrarla:** el botón Atrás cierra la app del todo (termina su proceso y la saca de las recientes). En el teléfono solo se guardan la última cotización, el tipo de dólar y el valor elegidos; los montos que se escriben no se guardan, y nada se copia a la nube ni a otro teléfono.
 - Modo claro y oscuro según el sistema. Android 8.0 o superior.
 
 ## Instalar
 
-1. Descargar `conversor-1.0.apk` de la sección **Releases** del repositorio.
-2. Abrirlo en el teléfono y permitir la instalación de apps de origen desconocido para el navegador o el gestor de archivos, si Android lo pide.
+1. Descargar el APK (`conversor-<versión>.apk`) de la sección **Releases** del repositorio, o abrirlo desde Google Drive.
+2. Abrirlo en el teléfono y permitir la instalación de apps de origen desconocido para esa app (Drive, Archivos o el navegador), si Android lo pide.
+3. En los Samsung, si no aparece el instalador, desactivar antes el **Bloqueador automático** (*Ajustes → Seguridad y privacidad → Bloqueador automático*). Se puede volver a activar después de instalar.
 
 ## Compilar
 

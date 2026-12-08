@@ -80,6 +80,20 @@ class FuenteTest {
         assertEquals(123L, datos.obtenido)
     }
 
+    @Test
+    fun elValorDeUnaCotizacionEsElPromedioLaCompraOLaVenta() {
+        val cotizacion = Cotizacion(compra = 1595.0, venta = 1645.0, fecha = "")
+        assertEquals(1620.0, cotizacion.valor(Valor.PROMEDIO)!!, 0.0)
+        assertEquals(1595.0, cotizacion.valor(Valor.COMPRA)!!, 0.0)
+        assertEquals(1645.0, cotizacion.valor(Valor.VENTA)!!, 0.0)
+
+        // Sin compra informada no hay promedio ni compra: no se inventa un valor.
+        val sinCompra = Cotizacion(compra = Double.NaN, venta = 1645.0, fecha = "")
+        assertNull(sinCompra.valor(Valor.PROMEDIO))
+        assertNull(sinCompra.valor(Valor.COMPRA))
+        assertEquals(1645.0, sinCompra.valor(Valor.VENTA)!!, 0.0)
+    }
+
     @Test(expected = FuenteInvalida::class)
     fun rechazaUnJsonQueNoEsElEsperado() {
         Fuente.leer("""{"error":"no"}""", Muestras.REAL, 0L)

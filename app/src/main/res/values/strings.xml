@@ -23,6 +23,14 @@
     <string name="opcion_mep">MEP</string>
     <string name="opcion_tarjeta">Tarjeta</string>
 
+    <string name="tipo_valor">Valor</string>
+    <string name="opcion_promedio">Promedio</string>
+    <string name="opcion_compra">Compra</string>
+    <string name="opcion_venta">Venta</string>
+    <string name="valor_promedio">promedio</string>
+    <string name="valor_compra">compra</string>
+    <string name="valor_venta">venta</string>
+
     <string name="ars_bandera" translatable="false">🇦🇷</string>
     <string name="brl_bandera" translatable="false">🇧🇷</string>
     <string name="usd_bandera" translatable="false">🇺🇸</string>
@@ -34,10 +42,10 @@
     <string name="usd_codigo" translatable="false">USD</string>
     <string name="cero" translatable="false">0</string>
 
-    <string name="cotizacion_titulo">Cotización (venta)</string>
+    <string name="cotizacion_titulo">Cotización (%1$s)</string>
     <string name="dolar_casa">Dólar %1$s</string>
     <string name="real_oficial">Real oficial</string>
-    <string name="detalle_cotizacion">Compra %1$s · %2$s</string>
+    <string name="detalle_cotizacion">Compra %1$s · Venta %2$s · %3$s</string>
     <string name="sin_dato">Sin dato</string>
-    <string name="nota_fuente">Las conversiones usan el valor de venta. Fuente: DolarApi.com</string>
+    <string name="nota_fuente">El promedio es (compra + venta) ÷ 2. Fuente: DolarApi.com</string>
 </resources>

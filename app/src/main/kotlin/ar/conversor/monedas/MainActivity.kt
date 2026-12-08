@@ -33,9 +33,10 @@ class MainActivity : Activity() {
     private lateinit var estado: TextView
     private lateinit var actualizar: TextView
     private lateinit var nombreDolar: TextView
-    private lateinit var ventaDolar: TextView
+    private lateinit var tituloCotizacion: TextView
+    private lateinit var valorDolar: TextView
     private lateinit var detalleDolar: TextView
-    private lateinit var ventaReal: TextView
+    private lateinit var valorReal: TextView
     private lateinit var detalleReal: TextView
 
     private val principal = Handler(Looper.getMainLooper())
@@ -44,6 +45,7 @@ class MainActivity : Activity() {
 
     private var datos: Datos? = null
     private var casa = ""
+    private var valor = Valor.PROMEDIO
     private var fallo: Fallo? = null
     private var descargando = false
 
@@ -72,13 +74,15 @@ class MainActivity : Activity() {
         estado = findViewById(R.id.estado)
         actualizar = findViewById(R.id.actualizar)
         nombreDolar = findViewById(R.id.nombre_dolar)
-        ventaDolar = findViewById(R.id.venta_dolar)
+        tituloCotizacion = findViewById(R.id.titulo_cotizacion)
+        valorDolar = findViewById(R.id.valor_dolar)
         detalleDolar = findViewById(R.id.detalle_dolar)
-        ventaReal = findViewById(R.id.venta_real)
+        valorReal = findViewById(R.id.valor_real)
         detalleReal = findViewById(R.id.detalle_real)
 
         prepararCampos()
-        prepararSelector()
+        casa = elegir(R.id.selector_dolar, CASAS, almacen.casa) { casa = it; almacen.casa = it }
+        valor = elegir(R.id.selector_valor, VALORES, almacen.valor) { valor = it; almacen.valor = it }
         actualizar.setOnClickListener { descargar() }
         prepararCierre()
 
@@ -180,10 +184,10 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Calcula los otros dos campos a partir del que se escribió, con el dólar elegido y el real oficial. */
+    /** Calcula los otros dos campos a partir del que se escribió, con el dólar elegido, el real oficial y el valor elegido. */
     private fun convertir() {
-        val dolar = datos?.dolares?.get(casa)?.venta
-        val real = datos?.real?.venta
+        val dolar = datos?.dolares?.get(casa)?.valor(valor)
+        val real = datos?.real?.valor(valor)
         val monto = Formato.leer(campos.getValue(origen).text.toString())
         val resultado = if (monto == null || dolar == null || real == null) null
         else Conversor.convertir(monto, origen, dolar, real)
@@ -205,19 +209,22 @@ class MainActivity : Activity() {
         cambiandoTexto = false
     }
 
-    // ---- Tipo de dólar ----
+    // ---- Tipo de dólar y valor ----
 
-    private fun prepararSelector() {
-        val selector = findViewById<RadioGroup>(R.id.selector_dolar)
-        casa = almacen.casa
-        val elegido = CASAS.entries.firstOrNull { it.value == casa }?.key ?: R.id.casa_oficial
-        casa = CASAS.getValue(elegido)
-        selector.check(elegido)
+    /**
+     * Marca en el selector [grupo] la opción [guardada] (o la primera, si ya no existe) y devuelve la marcada.
+     * Cada cambio llama a [alCambiar] y vuelve a mostrar las cotizaciones y la conversión.
+     */
+    private fun <T> elegir(grupo: Int, opciones: Map<Int, T>, guardada: T, alCambiar: (T) -> Unit): T {
+        val selector = findViewById<RadioGroup>(grupo)
+        val marcada = opciones.entries.firstOrNull { it.value == guardada } ?: opciones.entries.first()
+        selector.check(marcada.key)
         selector.setOnCheckedChangeListener { _, id ->
-            casa = CASAS[id] ?: return@setOnCheckedChangeListener
-            almacen.casa = casa
+            val opcion = opciones[id] ?: return@setOnCheckedChangeListener
+            alCambiar(opcion)
             mostrarCotizaciones()
         }
+        return marcada.value
     }
 
     // ---- Cotizaciones ----
@@ -260,17 +267,18 @@ class MainActivity : Activity() {
     private fun mostrarCotizaciones() {
         val dolar = datos?.dolares?.get(casa)
         val real = datos?.real
+        tituloCotizacion.text = getString(R.string.cotizacion_titulo, getString(NOMBRES_VALORES.getValue(valor)))
         nombreDolar.text = getString(R.string.dolar_casa, getString(NOMBRES_CASAS.getValue(casa)))
-        ventaDolar.text = dolar?.let { Formato.pesos(it.venta) } ?: getString(R.string.sin_dato)
+        valorDolar.text = dolar?.valor(valor)?.let { Formato.pesos(it) } ?: getString(R.string.sin_dato)
         detalleDolar.text = dolar?.let { detalle(it) } ?: ""
-        ventaReal.text = real?.let { Formato.pesos(it.venta) } ?: getString(R.string.sin_dato)
+        valorReal.text = real?.valor(valor)?.let { Formato.pesos(it) } ?: getString(R.string.sin_dato)
         detalleReal.text = real?.let { detalle(it) } ?: ""
         convertir()
     }
 
     private fun detalle(cotizacion: Cotizacion): String {
-        val compra = if (cotizacion.compra.isNaN()) getString(R.string.sin_dato) else Formato.pesos(cotizacion.compra)
-        return getString(R.string.detalle_cotizacion, compra, Formato.diaYHora(cotizacion.fecha))
+        val compra = cotizacion.compraValida?.let { Formato.pesos(it) } ?: getString(R.string.sin_dato)
+        return getString(R.string.detalle_cotizacion, compra, Formato.pesos(cotizacion.venta), Formato.diaYHora(cotizacion.fecha))
     }
 
     private fun mostrarEstado() {
@@ -348,6 +356,18 @@ class MainActivity : Activity() {
             "blue" to R.string.casa_blue,
             "bolsa" to R.string.casa_mep,
             "tarjeta" to R.string.casa_tarjeta,
+        )
+
+        /** Qué valor de cada cotización se usa para convertir. */
+        val VALORES = mapOf(
+            R.id.valor_promedio to Valor.PROMEDIO,
+            R.id.valor_compra to Valor.COMPRA,
+            R.id.valor_venta to Valor.VENTA,
+        )
+        val NOMBRES_VALORES = mapOf(
+            Valor.PROMEDIO to R.string.valor_promedio,
+            Valor.COMPRA to R.string.valor_compra,
+            Valor.VENTA to R.string.valor_venta,
         )
     }
 }

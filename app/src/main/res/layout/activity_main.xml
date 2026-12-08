@@ -101,6 +101,37 @@
                 android:text="@string/opcion_tarjeta" />
         </RadioGroup>
 
+        <!-- Valor de la cotización: promedio, compra o venta -->
+        <TextView
+            style="@style/Etiqueta"
+            android:layout_marginTop="16dp"
+            android:text="@string/tipo_valor" />
+
+        <RadioGroup
+            android:id="@+id/selector_valor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/segmento_fondo"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <RadioButton
+                android:id="@+id/valor_promedio"
+                style="@style/Segmento"
+                android:text="@string/opcion_promedio" />
+
+            <RadioButton
+                android:id="@+id/valor_compra"
+                style="@style/Segmento"
+                android:text="@string/opcion_compra" />
+
+            <RadioButton
+                android:id="@+id/valor_venta"
+                style="@style/Segmento"
+                android:text="@string/opcion_venta" />
+        </RadioGroup>
+
         <!-- Pesos -->
         <LinearLayout
             android:id="@+id/tarjeta_ars"
@@ -201,8 +232,8 @@
             android:layout_marginTop="20dp">
 
             <TextView
-                style="@style/Etiqueta"
-                android:text="@string/cotizacion_titulo" />
+                android:id="@+id/titulo_cotizacion"
+                style="@style/Etiqueta" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -215,7 +246,7 @@
                     style="@style/NombreCotizacion" />
 
                 <TextView
-                    android:id="@+id/venta_dolar"
+                    android:id="@+id/valor_dolar"
                     style="@style/ValorCotizacion" />
             </LinearLayout>
 
@@ -234,7 +265,7 @@
                     android:text="@string/real_oficial" />
 
                 <TextView
-                    android:id="@+id/venta_real"
+                    android:id="@+id/valor_real"
                     style="@style/ValorCotizacion" />
             </LinearLayout>
 

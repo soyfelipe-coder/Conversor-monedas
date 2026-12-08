@@ -4,11 +4,14 @@ import java.util.EnumMap
 
 enum class Moneda { ARS, BRL, USD }
 
+/** Qué valor de cada cotización se usa para convertir. */
+enum class Valor { PROMEDIO, COMPRA, VENTA }
+
 object Conversor {
 
     /**
      * Convierte [monto] de la moneda [de] a las tres monedas, pasando por pesos.
-     * [dolar] y [real] son los pesos que vale cada uno (valor de venta).
+     * [dolar] y [real] son los pesos que vale cada uno (con el [Valor] elegido).
      */
     fun convertir(monto: Double, de: Moneda, dolar: Double, real: Double): Map<Moneda, Double> {
         val pesos = when (de) {

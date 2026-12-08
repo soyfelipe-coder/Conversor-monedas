@@ -8,7 +8,18 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** Una cotización en pesos. [fecha] es la de la fuente, en ISO. */
-class Cotizacion(val compra: Double, val venta: Double, val fecha: String)
+class Cotizacion(val compra: Double, val venta: Double, val fecha: String) {
+
+    /** La compra, si la fuente la informó. */
+    val compraValida: Double? get() = compra.takeIf { it > 0 }
+
+    /** El valor con el que se convierte; null si hace falta la compra y la fuente no la informó. */
+    fun valor(tipo: Valor): Double? = when (tipo) {
+        Valor.VENTA -> venta
+        Valor.COMPRA -> compraValida
+        Valor.PROMEDIO -> compraValida?.let { (it + venta) / 2 }
+    }
+}
 
 /** Las cotizaciones del dólar por casa (oficial, blue, bolsa, tarjeta...) y la del real, obtenidas en [obtenido]. */
 class Datos(val dolares: Map<String, Cotizacion>, val real: Cotizacion, val obtenido: Long)

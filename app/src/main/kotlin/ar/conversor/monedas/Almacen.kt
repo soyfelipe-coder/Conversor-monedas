@@ -4,8 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 
 /**
- * Lo único que la app guarda en el teléfono: la última cotización obtenida (para usarla sin conexión)
- * y el tipo de dólar elegido. Los montos que se escriben no se guardan.
+ * Lo único que la app guarda en el teléfono: la última cotización obtenida (para usarla sin conexión),
+ * el tipo de dólar y el valor elegidos. Los montos que se escriben no se guardan.
  *
  * Escribe con commit y no con apply: al cerrar, la app termina su proceso y una escritura
  * en segundo plano se perdería.
@@ -36,11 +36,19 @@ class Almacen(contexto: Context) {
             preferencias.edit().putString(CASA, valor).commit()
         }
 
+    var valor: Valor
+        get() = preferencias.getString(VALOR, null)?.let { guardado -> Valor.entries.firstOrNull { it.name == guardado } }
+            ?: Valor.PROMEDIO
+        set(nuevo) {
+            preferencias.edit().putString(VALOR, nuevo.name).commit()
+        }
+
     private companion object {
         const val DOLARES = "dolares"
         const val REAL = "real"
         const val OBTENIDO = "obtenido"
         const val CASA = "casa"
+        const val VALOR = "valor"
         const val CASA_POR_DEFECTO = "oficial"
     }
 }
