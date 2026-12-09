@@ -24,6 +24,14 @@
     <h1>Conversor</h1>
     <p class="subtitulo">Hasta 5 monedas al instante</p>
 
+    <!-- Invitación a instalar: en el iPad y el iPhone explica los pasos; en Android y en la compu abre el aviso del navegador -->
+    <div id="instalar" class="instalar" hidden>
+      <img src="icono.svg" alt="" class="instalar-icono" width="44" height="44">
+      <p class="instalar-texto"><strong>Instalá el Conversor</strong>Queda en la pantalla de inicio y abre sin conexión.</p>
+      <button id="instalar-boton" type="button" class="instalar-boton">Instalar</button>
+      <button id="instalar-cerrar" type="button" class="instalar-cerrar" aria-label="Ahora no">×</button>
+    </div>
+
     <!-- Estado de las cotizaciones y botón para actualizarlas -->
     <div id="fila-estado" class="estado">
       <p id="estado" role="status" aria-live="polite">Buscando cotizaciones…</p>
@@ -59,7 +67,8 @@
       <div id="filas-cotizacion"></div>
     </section>
 
-    <p class="nota">El promedio es (compra + venta) ÷ 2. Fuentes: DolarApi.com, ExchangeRate-API (open.er-api.com) y CriptoYa.</p>
+    <p class="nota">El promedio es (compra + venta) ÷ 2. Fuentes: DolarApi.com y CriptoYa; resto del mundo: <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>.</p>
+    <p class="nota" id="nota-instalar" hidden><button type="button" id="instalar-enlace" class="enlace">Instalar en la pantalla de inicio</button></p>
   </main>
 
   <dialog id="dialogo-agregar" aria-labelledby="titulo-agregar">
@@ -68,6 +77,29 @@
       <input id="buscador" type="search" placeholder="Buscar por nombre o código" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Buscar moneda">
       <ul id="lista" class="lista"></ul>
       <div class="acciones"><button value="cancelar" class="texto">Cancelar</button></div>
+    </form>
+  </dialog>
+
+  <!-- Safari no deja que una página se instale sola: se explican los tres pasos. -->
+  <dialog id="dialogo-instalar" aria-labelledby="titulo-instalar">
+    <form method="dialog" class="dialogo">
+      <h2 id="titulo-instalar" tabindex="-1" autofocus>Instalar en el iPad</h2>
+      <ol class="pasos">
+        <li>
+          <span class="paso-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 9.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1.5"/><path d="M12 14.5V3"/><path d="M8.5 6.5 12 3l3.5 3.5"/></svg></span>
+          <span>Tocá <strong>Compartir</strong>, <span id="donde-compartir">arriba a la derecha de Safari</span>.</span>
+        </li>
+        <li>
+          <span class="paso-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></span>
+          <span>Elegí <strong>Agregar a pantalla de inicio</strong>. Si no la ves, bajá en la lista.</span>
+        </li>
+        <li>
+          <span class="paso-icono" aria-hidden="true"><img src="icono.svg" alt="" width="44" height="44"></span>
+          <span>Tocá <strong>Agregar</strong>. El Conversor queda en la pantalla de inicio, con su ícono.</span>
+        </li>
+      </ol>
+      <p class="aclaracion">Si no aparece la opción, abrí esta página en Safari (por ejemplo, si la abriste desde WhatsApp o desde un correo).</p>
+      <div class="acciones"><button value="listo" class="texto">Entendido</button></div>
     </form>
   </dialog>
 

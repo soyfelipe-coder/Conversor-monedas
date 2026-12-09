@@ -10,8 +10,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.text.Editable
+import android.text.Html
 import android.text.Selection
 import android.text.TextWatcher
+import android.text.method.LinkMovementMethod
 import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
@@ -92,6 +94,10 @@ class MainActivity : Activity() {
         valor = elegir(R.id.selector_valor, VALORES, almacen.valor) { valor = it; almacen.valor = it }
         actualizar.setOnClickListener { descargar() }
         agregar.setOnClickListener { elegirMoneda() }
+        findViewById<TextView>(R.id.nota).apply {
+            text = Html.fromHtml(getString(R.string.nota_fuente), Html.FROM_HTML_MODE_COMPACT)
+            movementMethod = LinkMovementMethod.getInstance()
+        }
         prepararCierre()
 
         // Las últimas cotizaciones guardadas se muestran al instante; las nuevas llegan en onStart.

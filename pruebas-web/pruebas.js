@@ -432,7 +432,8 @@ prueba('abre sin conexión una vez guardada (service worker)', async () => {
   const p = await abrir(ctx);
   await esperar(async () => (await valor(p, 'USD')) === '$ 1.620,00', 'el dólar');
   await p.evaluate(() => navigator.serviceWorker.ready);
-  await esperar(() => p.evaluate(async () => (await (await caches.open('conversor-web-1')).keys()).length === 10), 'la app guardada');
+  const version = fs.readFileSync(path.join(DOCS, 'sw.js'), 'utf8').match(/const VERSION = '([^']+)'/)[1];
+  await esperar(() => p.evaluate(async (v) => (await (await caches.open(v)).keys()).length === 10, version), 'la app guardada');
 
   await ctx.setOffline(true);
   ctx.sinConexion = true;
@@ -445,13 +446,102 @@ prueba('abre sin conexión una vez guardada (service worker)', async () => {
   await ctx.close();
 });
 
+// Safari del iPad con iPadOS 17 se presenta como una Mac con pantalla táctil.
+const SAFARI_IPAD = {
+  userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15',
+  viewport: { width: 820, height: 1180 }, hasTouch: true,
+};
+const tactil = () => Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 });
+
+prueba('en el iPad invita a instalar y explica los pasos', async () => {
+  const ctx = await contexto({ opciones: SAFARI_IPAD });
+  await ctx.addInitScript(tactil);
+  const p = await abrir(ctx);
+  assert.ok(await visible(p, '#instalar'));
+  assert.ok(await visible(p, '#instalar-enlace'));
+
+  await p.click('#instalar-boton');
+  assert.ok(await p.locator('#dialogo-instalar').evaluate((d) => d.open));
+  assert.equal(await texto(p, '#titulo-instalar'), 'Instalar en el iPad');
+  assert.equal(await texto(p, '#donde-compartir'), 'arriba a la derecha de Safari');
+  assert.deepEqual((await p.locator('.pasos li').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim()), [
+    'Tocá Compartir, arriba a la derecha de Safari.',
+    'Elegí Agregar a pantalla de inicio. Si no la ves, bajá en la lista.',
+    'Tocá Agregar. El Conversor queda en la pantalla de inicio, con su ícono.',
+  ]);
+  await p.click('#dialogo-instalar .acciones button');
+  assert.equal(await p.locator('#dialogo-instalar').evaluate((d) => d.open), false);
+
+  // "Ahora no" la oculta y se recuerda; queda el enlace de abajo.
+  await p.click('#instalar-cerrar');
+  assert.equal(await visible(p, '#instalar'), false);
+  const otra = await abrir(ctx);
+  assert.equal(await visible(otra, '#instalar'), false);
+  await otra.click('#instalar-enlace');
+  assert.ok(await otra.locator('#dialogo-instalar').evaluate((d) => d.open));
+  await ctx.close();
+});
+
+prueba('en el iPhone el botón Compartir está abajo', async () => {
+  const { devices } = require('playwright');
+  const ctx = await contexto({ opciones: { ...devices['iPhone 13'], deviceScaleFactor: 1 } });
+  const p = await abrir(ctx);
+  await p.click('#instalar-boton');
+  assert.equal(await texto(p, '#titulo-instalar'), 'Instalar en el iPhone');
+  assert.equal(await texto(p, '#donde-compartir'), 'en la barra de abajo de Safari');
+  await ctx.close();
+});
+
+prueba('ya instalada no invita a instalar', async () => {
+  const ctx = await contexto({ opciones: SAFARI_IPAD });
+  await ctx.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 });
+    Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true });
+  });
+  const p = await abrir(ctx);
+  assert.equal(await visible(p, '#instalar'), false);
+  assert.equal(await visible(p, '#instalar-enlace'), false);
+  await ctx.close();
+});
+
+prueba('en la compu invita solo si el navegador ofrece instalar, y usa su aviso', async () => {
+  const ctx = await contexto();
+  const p = await abrir(ctx);
+  // Una Mac sin pantalla táctil no es un iPad.
+  assert.equal(await visible(p, '#instalar'), false);
+  assert.equal(await visible(p, '#instalar-enlace'), false);
+  await p.evaluate(() => {
+    const evento = new Event('beforeinstallprompt', { cancelable: true });
+    window.avisos = 0;
+    evento.prompt = () => { window.avisos++; };
+    evento.userChoice = Promise.resolve({ outcome: 'accepted' });
+    window.dispatchEvent(evento);
+  });
+  assert.ok(await visible(p, '#instalar'));
+  await p.click('#instalar-boton');
+  assert.equal(await p.evaluate(() => window.avisos), 1);
+  assert.equal(await p.locator('#dialogo-instalar').evaluate((d) => d.open), false);
+  await esperar(async () => !(await visible(p, '#instalar')), 'que se oculte');
+  await ctx.close();
+});
+
+prueba('enlace a ExchangeRate-API, como pide para su uso gratis', async () => {
+  const ctx = await contexto();
+  const p = await abrir(ctx);
+  const enlace = p.locator('.nota a');
+  assert.equal(await enlace.textContent(), 'Rates By Exchange Rate API');
+  assert.equal(await enlace.getAttribute('href'), 'https://www.exchangerate-api.com');
+  await ctx.close();
+});
+
 prueba('capturas en iPad, claro y oscuro', async () => {
   const { devices } = require('playwright');
   for (const [nombre, opciones] of [
-    ['ipad-claro', { ...devices['iPad (gen 7)'], deviceScaleFactor: 1, colorScheme: 'light' }],
+    ['ipad-claro', { ...SAFARI_IPAD, colorScheme: 'light' }],
     ['ipad-oscuro-horizontal', { ...devices['iPad (gen 7) landscape'], deviceScaleFactor: 1, colorScheme: 'dark' }],
   ]) {
     const ctx = await contexto({ opciones });
+    await ctx.addInitScript(tactil);
     const p = await abrir(ctx);
     await esperar(async () => (await valor(p, 'USD')) === '$ 1.620,00', 'el dólar');
     await agregar(p, 'bitc', 'BTC');
@@ -464,6 +554,11 @@ prueba('capturas en iPad, claro y oscuro', async () => {
       await p.click('#agregar');
       await p.fill('#buscador', 'peso');
       await p.screenshot({ path: path.join(carpeta, nombre + '-agregar.png') });
+      await p.click('#dialogo-agregar .acciones button');
+      if (await visible(p, '#instalar-boton')) {
+        await p.click('#instalar-boton');
+        await p.screenshot({ path: path.join(carpeta, nombre + '-instalar.png') });
+      }
     }
     await ctx.close();
   }

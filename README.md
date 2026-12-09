@@ -14,6 +14,7 @@ App de Android que convierte entre **hasta 5 monedas** al instante: se escribe u
 - **Liviana:** un APK de menos de 60 KB, sin librerías externas (solo el framework de Android) y sin procesos en segundo plano.
 - **No queda nada en memoria al cerrarla:** el botón Atrás cierra la app del todo (termina su proceso y la saca de las recientes). En el teléfono solo se guardan las últimas cotizaciones, las monedas en pantalla, el tipo de dólar y el valor elegidos; los montos que se escriben no se guardan, y nada se copia a la nube ni a otro teléfono.
 - Modo claro y oscuro según el sistema. Android 8.0 o superior.
+- El uso gratis de ExchangeRate-API pide un enlace a su sitio ("Rates By Exchange Rate API") donde se muestran sus datos: está en la nota de abajo de la pantalla.
 
 También hay una **versión web para iPad y iPhone** (carpeta `docs/`), con lo mismo: se instala desde Safari y abre sin conexión.
 
@@ -26,7 +27,7 @@ También hay una **versión web para iPad y iPhone** (carpeta `docs/`), con lo m
 ## Instalar en el iPad (iPadOS 15.4 o superior)
 
 1. Abrir **Safari** en https://soyfelipe-coder.github.io/Conversor-monedas/
-2. Tocar **Compartir** (el cuadrado con la flecha hacia arriba) → **Agregar a pantalla de inicio** → **Agregar**.
+2. Tocar **Instalar** en la invitación de arriba (o *Instalar en la pantalla de inicio*, abajo de todo), que explica los pasos: **Compartir** (el cuadrado con la flecha hacia arriba) → **Agregar a pantalla de inicio** → **Agregar**. Safari no deja que una página se instale sola. En Chrome y Edge (Android o compu), el botón abre el aviso para instalar del navegador.
 3. Abrirla una vez desde el ícono **con internet**: ahí se guarda la app y las primeras cotizaciones. Después abre también sin conexión, con la última cotización guardada.
 
 La app instalada guarda sus datos aparte de Safari: borrar el historial de Safari no la afecta. Los montos que se escriben no se guardan.

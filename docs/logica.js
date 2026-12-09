@@ -360,6 +360,7 @@ async function pedir(url) {
 const CLAVES = {
   DOLARES: 'dolares', OFICIALES: 'oficiales', ARGENTINA_OBTENIDO: 'argentina_obtenido',
   MUNDO: 'mundo', CRIPTO: 'cripto_', OBTENIDO: '_obtenido', MONEDAS: 'monedas', CASA: 'casa', VALOR: 'valor',
+  INSTALAR_OCULTO: 'instalar_oculto',
 };
 
 /**
@@ -426,6 +427,15 @@ export class Almacen {
 
   set valor(nuevo) {
     this.escribir(CLAVES.VALOR, nuevo);
+  }
+
+  /** Se tocó "Ahora no" en la invitación a instalar: queda solo el enlace de abajo. */
+  get instalarOculto() {
+    return this.leerTexto(CLAVES.INSTALAR_OCULTO) === '1';
+  }
+
+  set instalarOculto(oculto) {
+    this.escribir(CLAVES.INSTALAR_OCULTO, oculto ? '1' : '0');
   }
 
   cargar(clave, lectura) {

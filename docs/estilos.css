@@ -78,6 +78,118 @@ h1 {
   font-size: 15px;
 }
 
+/* ---- Invitación a instalar ---- */
+
+.instalar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 4px 12px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+
+.instalar-icono {
+  flex: none;
+  border-radius: 10px;
+}
+
+.instalar-texto {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 14px;
+}
+
+.instalar-texto strong {
+  display: block;
+  color: var(--texto);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.instalar-boton {
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.instalar-cerrar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--texto-secundario);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.instalar-cerrar:active {
+  background: var(--fondo);
+}
+
+.pasos {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.pasos li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.pasos li::before {
+  flex: none;
+  width: 1ch;
+  color: var(--acento);
+  font-weight: 700;
+  content: counter(paso);
+  counter-increment: paso;
+}
+
+.paso-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--acento-suave);
+  color: var(--acento);
+}
+
+.paso-icono svg {
+  width: 26px;
+  height: 26px;
+}
+
+.paso-icono img {
+  border-radius: 10px;
+}
+
+.aclaracion {
+  margin: 8px 0 0;
+  color: var(--texto-secundario);
+  font-size: 14px;
+}
+
 /* ---- Estado ---- */
 
 .estado {
@@ -335,6 +447,19 @@ h1 {
   margin: 12px 0 0;
   color: var(--texto-secundario);
   font-size: 13px;
+}
+
+.nota a,
+.enlace {
+  color: var(--acento);
+}
+
+.enlace {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 /* ---- Diálogo para agregar ---- */

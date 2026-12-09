@@ -61,7 +61,8 @@
     </plurals>
     <string name="detalle_mundo">1 US$ = %1$s %2$s · con el dólar %3$s · %4$s</string>
     <string name="sin_dato">Sin dato</string>
-    <string name="nota_fuente">El promedio es (compra + venta) ÷ 2. Fuentes: DolarApi.com, ExchangeRate-API (open.er-api.com) y CriptoYa.</string>
+    <!-- ExchangeRate-API pide, para su uso gratis, un enlace con este texto donde se muestran sus datos. -->
+    <string name="nota_fuente">El promedio es (compra + venta) ÷ 2. Fuentes: DolarApi.com y CriptoYa; resto del mundo: &lt;a href="https://www.exchangerate-api.com"&gt;Rates By Exchange Rate API&lt;/a&gt;.</string>
 
     <string name="agregar_moneda">+ Agregar moneda</string>
     <string name="agregar_titulo">Agregar moneda</string>

@@ -33,6 +33,7 @@ function iniciar() {
   valor = elegir('valor', Object.values(Valor), almacen.valor, (nuevo) => { valor = nuevo; almacen.valor = nuevo; });
   $('actualizar').addEventListener('click', descargar);
   $('agregar').addEventListener('click', elegirMoneda);
+  prepararInstalacion();
 
   // Las últimas cotizaciones guardadas se muestran al instante; las nuevas llegan enseguida.
   const monedas = almacen.monedas;
@@ -357,6 +358,58 @@ function mostrarEstado() {
   else texto = `${primera.fuente} no responde y todavía no hay cotizaciones guardadas. Probá de nuevo en un rato.`;
   $('estado').textContent = texto;
   $('fila-estado').classList.toggle('aviso', Boolean(primera));
+}
+
+// ---- Instalar en la pantalla de inicio ----
+
+const agente = navigator.userAgent;
+const esIPhone = /iPhone|iPod/.test(agente);
+// Safari del iPad se presenta como una Mac: se lo reconoce porque tiene pantalla táctil.
+const esIOS = esIPhone || /iPad/.test(agente) || (/Macintosh/.test(agente) && navigator.maxTouchPoints > 1);
+/** El aviso para instalar de Chrome y Edge (Android y compu); Safari no lo tiene. */
+let pedidoInstalar = null;
+
+const instalada = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+
+function prepararInstalacion() {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    pedidoInstalar = e;
+    mostrarInstalar();
+  });
+  window.addEventListener('appinstalled', () => {
+    pedidoInstalar = null;
+    mostrarInstalar();
+  });
+  $('instalar-boton').addEventListener('click', instalar);
+  $('instalar-enlace').addEventListener('click', instalar);
+  $('instalar-cerrar').addEventListener('click', () => {
+    almacen.instalarOculto = true;
+    mostrarInstalar();
+  });
+  mostrarInstalar();
+}
+
+/** La invitación, si se puede instalar y no se cerró; el enlace de abajo, siempre que se pueda. */
+function mostrarInstalar() {
+  const sePuede = !instalada() && (esIOS || pedidoInstalar !== null);
+  $('instalar').hidden = !sePuede || almacen.instalarOculto;
+  $('nota-instalar').hidden = !sePuede;
+}
+
+async function instalar() {
+  if (pedidoInstalar) {
+    // El aviso del navegador se puede mostrar una sola vez.
+    const pedido = pedidoInstalar;
+    pedidoInstalar = null;
+    pedido.prompt();
+    await pedido.userChoice.catch(() => null);
+    mostrarInstalar();
+    return;
+  }
+  $('titulo-instalar').textContent = esIPhone ? 'Instalar en el iPhone' : 'Instalar en el iPad';
+  $('donde-compartir').textContent = esIPhone ? 'en la barra de abajo de Safari' : 'arriba a la derecha de Safari';
+  $('dialogo-instalar').showModal();
 }
 
 function sinTildes(texto) {

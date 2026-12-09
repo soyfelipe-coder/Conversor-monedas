@@ -162,9 +162,10 @@
                 android:orientation="vertical" />
         </LinearLayout>
 
+        <!-- El texto, con el enlace a ExchangeRate-API, lo pone MainActivity. -->
         <TextView
+            android:id="@+id/nota"
             style="@style/Nota"
-            android:layout_marginTop="12dp"
-            android:text="@string/nota_fuente" />
+            android:layout_marginTop="12dp" />
     </LinearLayout>
 </ScrollView>

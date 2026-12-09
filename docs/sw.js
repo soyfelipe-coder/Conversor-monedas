@@ -2,7 +2,7 @@
 // las pide app.js y, si no hay conexión, usa las últimas guardadas.
 
 // Cambiar la versión en cada cambio de la app: así el iPad descarga la nueva y borra la vieja.
-const VERSION = 'conversor-web-1';
+const VERSION = 'conversor-web-2';
 const ARCHIVOS = [
   './',
   'index.html',

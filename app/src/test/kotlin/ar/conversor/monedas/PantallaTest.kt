@@ -2,6 +2,8 @@ package ar.conversor.monedas
 
 import android.app.Dialog
 import android.os.Looper
+import android.text.Spanned
+import android.text.style.URLSpan
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -223,6 +225,14 @@ class PantallaTest {
         esperar { otra.texto(R.id.estado).startsWith("Cotizaciones al día") }
         assertEquals("$ 81,49", otra.valor("MXN"))
         assertEquals(1, pedidos("/v6/latest/USD"))
+    }
+
+    @Test
+    fun laNotaEnlazaAExchangeRateApi() {
+        val nota = abrir().findViewById<TextView>(R.id.nota)
+        assertTrue(nota.text.toString().endsWith("resto del mundo: Rates By Exchange Rate API."))
+        val enlaces = (nota.text as Spanned).getSpans(0, nota.text.length, URLSpan::class.java)
+        assertEquals(listOf("https://www.exchangerate-api.com"), enlaces.map { it.url })
     }
 
     @Test
