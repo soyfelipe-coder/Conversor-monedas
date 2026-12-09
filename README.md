@@ -15,11 +15,23 @@ App de Android que convierte entre **hasta 5 monedas** al instante: se escribe u
 - **No queda nada en memoria al cerrarla:** el botón Atrás cierra la app del todo (termina su proceso y la saca de las recientes). En el teléfono solo se guardan las últimas cotizaciones, las monedas en pantalla, el tipo de dólar y el valor elegidos; los montos que se escriben no se guardan, y nada se copia a la nube ni a otro teléfono.
 - Modo claro y oscuro según el sistema. Android 8.0 o superior.
 
-## Instalar
+También hay una **versión web para iPad y iPhone** (carpeta `docs/`), con lo mismo: se instala desde Safari y abre sin conexión.
+
+## Instalar en Android
 
 1. Descargar el APK (`conversor-<versión>.apk`) de la sección **Releases** del repositorio, o abrirlo desde Google Drive.
 2. Abrirlo en el teléfono y permitir la instalación de apps de origen desconocido para esa app (Drive, Archivos o el navegador), si Android lo pide.
 3. En los Samsung, si no aparece el instalador, desactivar antes el **Bloqueador automático** (*Ajustes → Seguridad y privacidad → Bloqueador automático*). Se puede volver a activar después de instalar.
+
+## Instalar en el iPad (iPadOS 15.4 o superior)
+
+1. Abrir **Safari** en https://soyfelipe-coder.github.io/Conversor-monedas/
+2. Tocar **Compartir** (el cuadrado con la flecha hacia arriba) → **Agregar a pantalla de inicio** → **Agregar**.
+3. Abrirla una vez desde el ícono **con internet**: ahí se guarda la app y las primeras cotizaciones. Después abre también sin conexión, con la última cotización guardada.
+
+La app instalada guarda sus datos aparte de Safari: borrar el historial de Safari no la afecta. Los montos que se escriben no se guardan.
+
+La versión web se publica con **GitHub Pages** desde la carpeta `docs/` de `main` (*Settings → Pages → Deploy from a branch → main, /docs*). Cada cambio en `docs/` tiene que cambiar `VERSION` en `docs/sw.js`, para que el iPad descargue la versión nueva (la toma la próxima vez que se abre la app).
 
 ## Compilar
 
@@ -29,6 +41,7 @@ Requiere JDK 17 o superior y el SDK de Android (plataforma 36).
 ./gradlew testDebugUnitTest   # pruebas: lógica y pantalla (Robolectric, con las tres fuentes falsas en un servidor local)
 ./gradlew assembleDebug       # APK de prueba
 ./gradlew assembleRelease     # APK optimizado (R8)
+node pruebas-web/pruebas.js   # pruebas de la versión web (Chromium con Playwright, con las fuentes simuladas)
 ```
 
 El release se firma con la clave que indica `keystore.properties` en la raíz (no se versiona):
@@ -55,3 +68,13 @@ Sin ese archivo, el release se firma con la clave de debug. Para que una versió
 | `ListaMonedas.kt` | La lista para agregar una moneda, por grupos y con buscador. |
 | `Nombres.kt` | El nombre en castellano y la bandera de cada moneda. |
 | `Formato.kt` | Números y fechas en formato argentino (1.660,50 y 08/12 14:32). |
+
+Versión web (`docs/`), sin librerías ni compilación:
+
+| Archivo | Qué hace |
+|---|---|
+| `index.html`, `estilos.css` | La pantalla, con los mismos colores que la app de Android. |
+| `app.js` | Lo mismo que `MainActivity.kt`: tarjetas, agregar y quitar, selectores, estado y actualización. |
+| `logica.js` | Lo mismo que el resto de los `.kt`: catálogo, formato, fuentes, cotizaciones y lo guardado (en el `localStorage`). |
+| `sw.js` | Guarda la app en el dispositivo para que abra sin conexión. |
+| `manifest.webmanifest`, `icono*` | Nombre e ícono de la app instalada. |

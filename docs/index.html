@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Conversor</title>
+  <meta name="description" content="Conversor de monedas con cotizaciones en tiempo real: pesos, dólares, reales, cripto y más.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F3F5F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1115" media="(prefers-color-scheme: dark)">
+  <!-- Instalada desde Safari (Compartir → Agregar a pantalla de inicio), abre a pantalla completa. -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Conversor">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="icono-180.png">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="estilos.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="raiz">
+    <h1>Conversor</h1>
+    <p class="subtitulo">Hasta 5 monedas al instante</p>
+
+    <!-- Estado de las cotizaciones y botón para actualizarlas -->
+    <div id="fila-estado" class="estado">
+      <p id="estado" role="status" aria-live="polite">Buscando cotizaciones…</p>
+      <button id="actualizar" type="button">Actualizar</button>
+    </div>
+
+    <!-- Tipo de dólar: se ve solo si hay en pantalla un dólar o una moneda del resto del mundo -->
+    <div id="bloque-dolar">
+      <p class="etiqueta" id="etiqueta-dolar">Dólar</p>
+      <div class="segmentos" role="radiogroup" aria-labelledby="etiqueta-dolar" id="selector-dolar">
+        <label><input type="radio" name="casa" value="oficial"><span>Oficial</span></label>
+        <label><input type="radio" name="casa" value="blue"><span>Blue</span></label>
+        <label><input type="radio" name="casa" value="bolsa"><span>MEP</span></label>
+        <label><input type="radio" name="casa" value="tarjeta"><span>Tarjeta</span></label>
+      </div>
+    </div>
+
+    <!-- Valor de la cotización: promedio, compra o venta -->
+    <p class="etiqueta" id="etiqueta-valor">Valor</p>
+    <div class="segmentos" role="radiogroup" aria-labelledby="etiqueta-valor" id="selector-valor">
+      <label><input type="radio" name="valor" value="promedio"><span>Promedio</span></label>
+      <label><input type="radio" name="valor" value="compra"><span>Compra</span></label>
+      <label><input type="radio" name="valor" value="venta"><span>Venta</span></label>
+    </div>
+
+    <!-- Las monedas en pantalla: las tarjetas se arman en app.js -->
+    <section id="monedas" aria-label="Monedas"></section>
+    <button id="agregar" class="agregar" type="button">+ Agregar moneda</button>
+
+    <!-- Cotización de cada moneda en pantalla -->
+    <section class="panel" aria-labelledby="titulo-cotizacion">
+      <h2 id="titulo-cotizacion" class="etiqueta">Cotización</h2>
+      <div id="filas-cotizacion"></div>
+    </section>
+
+    <p class="nota">El promedio es (compra + venta) ÷ 2. Fuentes: DolarApi.com, ExchangeRate-API (open.er-api.com) y CriptoYa.</p>
+  </main>
+
+  <dialog id="dialogo-agregar" aria-labelledby="titulo-agregar">
+    <form method="dialog" class="dialogo">
+      <h2 id="titulo-agregar" tabindex="-1" autofocus>Agregar moneda</h2>
+      <input id="buscador" type="search" placeholder="Buscar por nombre o código" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Buscar moneda">
+      <ul id="lista" class="lista"></ul>
+      <div class="acciones"><button value="cancelar" class="texto">Cancelar</button></div>
+    </form>
+  </dialog>
+
+  <template id="plantilla-tarjeta">
+    <div class="tarjeta">
+      <div class="cabecera">
+        <span class="bandera" aria-hidden="true"></span>
+        <label class="nombre"></label>
+        <span class="codigo"></span>
+        <button type="button" class="quitar">×</button>
+      </div>
+      <input class="monto" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="0">
+    </div>
+  </template>
+</body>
+</html>

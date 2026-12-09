@@ -1,0 +1,455 @@
+/* Los mismos colores que la app de Android, en modo claro y oscuro según el sistema. */
+:root {
+  --fondo: #F3F5F7;
+  --superficie: #FFFFFF;
+  --borde: #E1E5EA;
+  --texto: #151A21;
+  --texto-secundario: #5A6472;
+  --acento: #0B7A63;
+  --sobre-acento: #FFFFFF;
+  --acento-suave: #E2F1EC;
+  --aviso-fondo: #FFF1CC;
+  --aviso-texto: #6E4A00;
+  --sombra-dialogo: rgba(10, 20, 30, 0.35);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #0E1115;
+    --superficie: #181D24;
+    --borde: #2A313B;
+    --texto: #E8ECF1;
+    --texto-secundario: #9AA4B2;
+    --acento: #46C2A0;
+    --sobre-acento: #06231B;
+    --acento-suave: #15302A;
+    --aviso-fondo: #3A2D0C;
+    --aviso-texto: #FFD675;
+    --sombra-dialogo: rgba(0, 0, 0, 0.6);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+label {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Una columna centrada; deja lugar para la barra de estado y los bordes del iPad. */
+.raiz {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+
+h1 {
+  margin: 8px 0 0;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.subtitulo {
+  margin: 2px 0 0;
+  color: var(--texto-secundario);
+  font-size: 15px;
+}
+
+/* ---- Estado ---- */
+
+.estado {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 16px;
+  padding-left: 14px;
+  border-radius: 12px;
+  background: var(--acento-suave);
+}
+
+.estado p {
+  flex: 1;
+  margin: 0;
+  padding: 8px 0;
+  color: var(--texto-secundario);
+  font-size: 14px;
+}
+
+.estado.aviso {
+  background: var(--aviso-fondo);
+}
+
+.estado.aviso p {
+  color: var(--aviso-texto);
+}
+
+.estado button {
+  align-self: stretch;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--acento);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.estado button:disabled {
+  color: var(--texto-secundario);
+  cursor: default;
+}
+
+/* ---- Selectores ---- */
+
+.etiqueta {
+  margin: 20px 0 0;
+  color: var(--texto-secundario);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+#etiqueta-valor {
+  margin-top: 16px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.segmentos {
+  display: flex;
+  margin-top: 8px;
+  padding: 4px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+.segmentos label {
+  flex: 1;
+  position: relative;
+}
+
+.segmentos input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+}
+
+.segmentos span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmentos input:checked + span {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.segmentos input:focus-visible + span {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* ---- Tarjetas de las monedas ---- */
+
+#monedas {
+  margin-top: 8px;
+}
+
+.tarjeta {
+  margin-top: 12px;
+  padding: 14px 16px 6px;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+  cursor: text;
+}
+
+/* La tarjeta se resalta mientras se escribe en su monto (el borde más grueso no mueve el contenido). */
+.tarjeta:focus-within {
+  border-color: var(--acento);
+  box-shadow: inset 0 0 0 1px var(--acento);
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+
+.bandera {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.nombre {
+  flex: 1;
+  min-width: 0;
+  margin-left: 10px;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.codigo {
+  color: var(--texto-secundario);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.quitar {
+  width: 40px;
+  height: 40px;
+  margin: 0 -10px 0 4px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--texto-secundario);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.quitar:active {
+  background: var(--fondo);
+}
+
+.monto {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 4px 0 6px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.monto::placeholder {
+  color: var(--borde);
+  opacity: 1;
+}
+
+.agregar {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 12px;
+  border: 1.5px dashed var(--acento);
+  border-radius: 16px;
+  background: none;
+  color: var(--acento);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.agregar:active {
+  background: var(--acento-suave);
+}
+
+/* ---- Panel de la cotización ---- */
+
+.panel {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+
+.panel .etiqueta {
+  margin: 0;
+}
+
+.fila {
+  margin-top: 12px;
+}
+
+.fila-principal {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.fila-nombre {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+
+.fila-valor {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fila-detalle {
+  margin-top: 2px;
+  color: var(--texto-secundario);
+  font-size: 13px;
+}
+
+.nota {
+  margin: 12px 0 0;
+  color: var(--texto-secundario);
+  font-size: 13px;
+}
+
+/* ---- Diálogo para agregar ---- */
+
+dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: min(640px, calc(100dvh - 48px));
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+dialog::backdrop {
+  background: var(--sombra-dialogo);
+}
+
+.dialogo {
+  display: flex;
+  flex-direction: column;
+  max-height: min(640px, calc(100dvh - 48px));
+  padding: 20px 20px 8px;
+}
+
+.dialogo h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  outline: 0;
+}
+
+/* 16 px o más: con menos, Safari agranda la página al escribir. */
+#buscador {
+  width: 100%;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--fondo);
+  font-size: 16px;
+  outline: 0;
+}
+
+#buscador:focus {
+  border-color: var(--acento);
+}
+
+.lista {
+  flex: 1;
+  min-height: 120px;
+  margin: 8px -20px 0;
+  padding: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  list-style: none;
+}
+
+.lista .grupo {
+  padding: 14px 20px 6px;
+  color: var(--texto-secundario);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lista button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 20px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.lista button:active,
+.lista button:focus-visible {
+  background: var(--acento-suave);
+  outline: 0;
+}
+
+.lista .item-bandera {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.lista .item-nombre {
+  flex: 1;
+  margin-left: 12px;
+  font-size: 16px;
+}
+
+.lista .item-codigo {
+  color: var(--texto-secundario);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.acciones .texto {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--acento);
+  font-size: 15px;
+  font-weight: 600;
+}
