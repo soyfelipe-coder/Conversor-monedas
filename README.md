@@ -1,14 +1,18 @@
 # Conversor
 
-App de Android que convierte entre **pesos argentinos, reales y dólares** al instante: se escribe un monto en cualquiera de los tres y los otros dos se calculan solos.
+App de Android que convierte entre **hasta 5 monedas** al instante: se escribe un monto en cualquiera y las otras se calculan solas. Al principio muestra pesos argentinos, reales y dólares, y se pueden agregar y quitar monedas (de 2 a 5).
 
-- **Cotizaciones en tiempo real** de [DolarApi.com](https://dolarapi.com) (gratuita y sin clave): se actualizan al abrir la app, cada 60 segundos mientras está a la vista y con el botón **Actualizar**.
-- **Dólar a elección:** oficial, blue, MEP o tarjeta. La app recuerda el último elegido.
-- **Real oficial** (la cotización del real en Argentina), independiente del dólar elegido. Entre dólares y reales se convierte pasando por los pesos.
+- **Monedas para agregar** (botón **Agregar moneda**, con buscador por nombre o código):
+  - **Argentina** ([DolarApi.com](https://dolarapi.com)): peso, dólar, euro, real, peso chileno y peso uruguayo, con las cotizaciones oficiales en pesos.
+  - **Cripto** ([CriptoYa](https://criptoya.com)): bitcoin, ether, USDT, USDC, DAI, solana, BNB, litecoin, XRP, cardano y dogecoin. Se usa la mediana de los exchanges argentinos con precio del último día, para que uno raro no la mueva.
+  - **Resto del mundo** ([ExchangeRate-API](https://www.exchangerate-api.com), `open.er-api.com`): 147 monedas, que se calculan pasando por el dólar elegido. Esta fuente actualiza una vez por día y da un solo valor (sin compra ni venta).
+- **Quitar** una moneda con la × de su tarjeta. La app recuerda las monedas y su orden.
+- **Cotizaciones en tiempo real:** se actualizan al abrir la app, cada 60 segundos mientras está a la vista y con el botón **Actualizar**. Solo se pide a cada fuente lo que hace falta para las monedas en pantalla.
+- **Dólar a elección:** oficial, blue, MEP o tarjeta. Se usa para el dólar y para las monedas del resto del mundo, y el selector se ve solo si hay alguna de ellas en pantalla. La app recuerda el último elegido.
 - **Valor a elección:** se convierte con el **promedio entre compra y venta** (por defecto), con la compra o con la venta. La app recuerda el último elegido. La pantalla muestra la compra, la venta y la fecha de cada cotización.
-- **Sin conexión:** usa la última cotización obtenida y lo avisa con la fecha en que se obtuvo. Si DolarApi no responde, lo dice aparte.
-- **Liviana:** un APK de menos de 40 KB, sin librerías externas (solo el framework de Android) y sin procesos en segundo plano.
-- **No queda nada en memoria al cerrarla:** el botón Atrás cierra la app del todo (termina su proceso y la saca de las recientes). En el teléfono solo se guardan la última cotización, el tipo de dólar y el valor elegidos; los montos que se escriben no se guardan, y nada se copia a la nube ni a otro teléfono.
+- **Sin conexión:** usa la última cotización obtenida y lo avisa con la fecha en que se obtuvo. Si una fuente no responde, lo dice con su nombre.
+- **Liviana:** un APK de menos de 60 KB, sin librerías externas (solo el framework de Android) y sin procesos en segundo plano.
+- **No queda nada en memoria al cerrarla:** el botón Atrás cierra la app del todo (termina su proceso y la saca de las recientes). En el teléfono solo se guardan las últimas cotizaciones, las monedas en pantalla, el tipo de dólar y el valor elegidos; los montos que se escriben no se guardan, y nada se copia a la nube ni a otro teléfono.
 - Modo claro y oscuro según el sistema. Android 8.0 o superior.
 
 ## Instalar
@@ -22,7 +26,7 @@ App de Android que convierte entre **pesos argentinos, reales y dólares** al in
 Requiere JDK 17 o superior y el SDK de Android (plataforma 36).
 
 ```
-./gradlew testDebugUnitTest   # pruebas: lógica y pantalla (Robolectric, con una DolarApi falsa local)
+./gradlew testDebugUnitTest   # pruebas: lógica y pantalla (Robolectric, con las tres fuentes falsas en un servidor local)
 ./gradlew assembleDebug       # APK de prueba
 ./gradlew assembleRelease     # APK optimizado (R8)
 ```
@@ -36,14 +40,18 @@ keyAlias=conversor
 keyPassword=...
 ```
 
-Sin ese archivo, el release se firma con la clave de debug. Para que una versión nueva se instale encima de la anterior hay que firmarla con la misma clave; si no, se desinstala la anterior primero (no se pierde nada importante: solo la última cotización guardada).
+Sin ese archivo, el release se firma con la clave de debug. Para que una versión nueva se instale encima de la anterior hay que firmarla con la misma clave; si no, se desinstala la anterior primero (no se pierde nada importante: solo las últimas cotizaciones y las monedas elegidas).
 
 ## Código
 
 | Archivo | Qué hace |
 |---|---|
-| `MainActivity.kt` | La pantalla: campos, selector del dólar, estado de la conexión, actualización periódica y cierre. |
-| `Fuente.kt` | Descarga y lee las cotizaciones de DolarApi (`/v1/dolares` y `/v1/cotizaciones/brl`). |
-| `Almacen.kt` | Guarda la última cotización y el dólar elegido. |
-| `Conversor.kt` | La conversión entre las tres monedas. |
+| `MainActivity.kt` | La pantalla: tarjetas de las monedas, agregar y quitar, selectores, estado de la conexión, actualización periódica y cierre. |
+| `Catalogo.kt` | Las monedas que se pueden elegir, de dónde sale su cotización y cuántos decimales usan. |
+| `Fuente.kt` | Descarga y lee las tres fuentes: DolarApi (`/v1/dolares` y `/v1/cotizaciones`), ExchangeRate-API (`/v6/latest/USD`) y CriptoYa (`/api/{cripto}/ars/1`). |
+| `Actualizacion.kt` | Pide solo lo que necesitan las monedas en pantalla y guarda lo nuevo. ExchangeRate-API no se vuelve a pedir hasta su próxima actualización. |
+| `Cotizaciones.kt` | Las cotizaciones conocidas y la conversión entre dos monedas, pasando por los pesos. |
+| `Almacen.kt` | Guarda las últimas cotizaciones, las monedas en pantalla, el dólar y el valor elegidos. |
+| `ListaMonedas.kt` | La lista para agregar una moneda, por grupos y con buscador. |
+| `Nombres.kt` | El nombre en castellano y la bandera de cada moneda. |
 | `Formato.kt` | Números y fechas en formato argentino (1.660,50 y 08/12 14:32). |

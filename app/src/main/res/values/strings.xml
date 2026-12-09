@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_nombre">Conversor</string>
-    <string name="subtitulo">Pesos, reales y dólares al instante</string>
+    <string name="subtitulo">Hasta 5 monedas al instante</string>
 
     <string name="actualizar">Actualizar</string>
     <string name="actualizando">Actualizando…</string>
@@ -9,9 +9,9 @@
     <string name="estado_guardada">Última cotización: %1$s</string>
     <string name="estado_al_dia">Cotizaciones al día · %1$s</string>
     <string name="estado_sin_conexion">Sin conexión. Se usa la última cotización, del %1$s.</string>
-    <string name="estado_fuente">DolarApi no responde. Se usa la última cotización, del %1$s.</string>
+    <string name="estado_fuente">%1$s no responde. Se usa la última cotización, del %2$s.</string>
     <string name="estado_sin_conexion_sin_datos">Sin conexión y todavía no hay cotizaciones guardadas. Conectate y tocá Actualizar.</string>
-    <string name="estado_fuente_sin_datos">DolarApi no responde y todavía no hay cotizaciones guardadas. Probá de nuevo en un rato.</string>
+    <string name="estado_fuente_sin_datos">%1$s no responde y todavía no hay cotizaciones guardadas. Probá de nuevo en un rato.</string>
 
     <string name="tipo_dolar">Dólar</string>
     <string name="casa_oficial">oficial</string>
@@ -31,21 +31,45 @@
     <string name="valor_compra">compra</string>
     <string name="valor_venta">venta</string>
 
-    <string name="ars_bandera" translatable="false">🇦🇷</string>
-    <string name="brl_bandera" translatable="false">🇧🇷</string>
-    <string name="usd_bandera" translatable="false">🇺🇸</string>
-    <string name="ars_nombre">Peso argentino</string>
-    <string name="brl_nombre">Real brasileño</string>
-    <string name="usd_nombre">Dólar estadounidense</string>
-    <string name="ars_codigo" translatable="false">ARS</string>
-    <string name="brl_codigo" translatable="false">BRL</string>
-    <string name="usd_codigo" translatable="false">USD</string>
+    <string name="nombre_ars">Peso argentino</string>
+    <string name="nombre_usd">Dólar estadounidense</string>
+    <string name="nombre_eur">Euro</string>
+    <string name="nombre_brl">Real brasileño</string>
+    <string name="nombre_clp">Peso chileno</string>
+    <string name="nombre_uyu">Peso uruguayo</string>
+    <string name="nombre_btc" translatable="false">Bitcoin</string>
+    <string name="nombre_eth" translatable="false">Ethereum</string>
+    <string name="nombre_usdt" translatable="false">Tether (USDT)</string>
+    <string name="nombre_usdc" translatable="false">USD Coin (USDC)</string>
+    <string name="nombre_dai" translatable="false">Dai</string>
+    <string name="nombre_sol" translatable="false">Solana</string>
+    <string name="nombre_bnb" translatable="false">BNB</string>
+    <string name="nombre_ltc" translatable="false">Litecoin</string>
+    <string name="nombre_xrp" translatable="false">XRP</string>
+    <string name="nombre_ada" translatable="false">Cardano</string>
+    <string name="nombre_doge" translatable="false">Dogecoin</string>
     <string name="cero" translatable="false">0</string>
 
     <string name="cotizacion_titulo">Cotización (%1$s)</string>
     <string name="dolar_casa">Dólar %1$s</string>
-    <string name="real_oficial">Real oficial</string>
     <string name="detalle_cotizacion">Compra %1$s · Venta %2$s · %3$s</string>
+    <string name="detalle_cripto">Compra %1$s · Venta %2$s · %3$s · %4$s</string>
+    <plurals name="exchanges">
+        <item quantity="one">%d exchange</item>
+        <item quantity="many">mediana de %d exchanges</item>
+        <item quantity="other">mediana de %d exchanges</item>
+    </plurals>
+    <string name="detalle_mundo">1 US$ = %1$s %2$s · con el dólar %3$s · %4$s</string>
     <string name="sin_dato">Sin dato</string>
-    <string name="nota_fuente">El promedio es (compra + venta) ÷ 2. Fuente: DolarApi.com</string>
+    <string name="nota_fuente">El promedio es (compra + venta) ÷ 2. Fuentes: DolarApi.com, ExchangeRate-API (open.er-api.com) y CriptoYa.</string>
+
+    <string name="agregar_moneda">+ Agregar moneda</string>
+    <string name="agregar_titulo">Agregar moneda</string>
+    <string name="buscar">Buscar por nombre o código</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="quitar_simbolo" translatable="false">×</string>
+    <string name="quitar_moneda">Quitar %1$s</string>
+    <string name="grupo_argentina">En Argentina · DolarApi</string>
+    <string name="grupo_cripto">Cripto · CriptoYa</string>
+    <string name="grupo_mundo">Resto del mundo · una actualización por día</string>
 </resources>

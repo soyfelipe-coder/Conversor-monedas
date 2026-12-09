@@ -2,6 +2,7 @@ package ar.conversor.monedas
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -16,45 +17,54 @@ import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.window.OnBackInvokedDispatcher
-import java.io.IOException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
 
-    private enum class Fallo { SIN_CONEXION, FUENTE }
+    /** Las vistas de la tarjeta de una moneda en pantalla. */
+    private class Tarjeta(val moneda: Moneda, val vista: View, val nombre: TextView, val monto: EditText, val quitar: View)
 
     private lateinit var almacen: Almacen
-    private lateinit var campos: Map<Moneda, EditText>
+    private lateinit var actualizacion: Actualizacion
+    private lateinit var nombres: Nombres
+    private lateinit var teclado: InputMethodManager
+    private lateinit var contenedorMonedas: LinearLayout
+    private lateinit var agregar: View
+    private lateinit var etiquetaDolar: View
+    private lateinit var selectorDolar: View
     private lateinit var filaEstado: View
     private lateinit var estado: TextView
     private lateinit var actualizar: TextView
-    private lateinit var nombreDolar: TextView
     private lateinit var tituloCotizacion: TextView
-    private lateinit var valorDolar: TextView
-    private lateinit var detalleDolar: TextView
-    private lateinit var valorReal: TextView
-    private lateinit var detalleReal: TextView
+    private lateinit var filasCotizacion: LinearLayout
 
     private val principal = Handler(Looper.getMainLooper())
     private val refresco = Runnable { descargar() }
     private var ejecutor: ExecutorService? = null
 
-    private var datos: Datos? = null
+    /** Las monedas en pantalla, en orden, por código. */
+    private val tarjetas = LinkedHashMap<String, Tarjeta>()
+    private var cotizaciones = Cotizaciones()
     private var casa = ""
     private var valor = Valor.PROMEDIO
-    private var fallo: Fallo? = null
+    private var problemas: List<Problema> = emptyList()
     private var descargando = false
 
-    /** Ya se obtuvo una cotización nueva desde que se abrió la app. */
-    private var alDia = false
+    /** Se agregó una moneda mientras se descargaba: al terminar, se vuelve a descargar. */
+    private var pendiente = false
+
+    /** Cuándo fue la última actualización sin problemas desde que se abrió la app (0 si todavía no hubo). */
+    private var alDia = 0L
     private var visible = false
 
-    /** El campo donde se escribió por última vez: los otros dos se calculan a partir de él. */
-    private var origen = Moneda.ARS
+    /** El código de la moneda donde se escribió por última vez: las otras se calculan a partir de ella. */
+    private var origen = ""
 
     /** Evita que los cambios hechos por código se tomen como escritos por el usuario. */
     private var cambiandoTexto = false
@@ -65,29 +75,35 @@ class MainActivity : Activity() {
         dibujarDetrasDeLasBarras()
 
         almacen = Almacen(this)
-        campos = mapOf(
-            Moneda.ARS to findViewById(R.id.monto_ars),
-            Moneda.BRL to findViewById(R.id.monto_brl),
-            Moneda.USD to findViewById(R.id.monto_usd),
-        )
+        actualizacion = Actualizacion(almacen)
+        nombres = Nombres(this)
+        teclado = getSystemService(InputMethodManager::class.java)
+        contenedorMonedas = findViewById(R.id.contenedor_monedas)
+        agregar = findViewById(R.id.agregar)
+        etiquetaDolar = findViewById(R.id.etiqueta_dolar)
+        selectorDolar = findViewById(R.id.selector_dolar)
         filaEstado = findViewById(R.id.fila_estado)
         estado = findViewById(R.id.estado)
         actualizar = findViewById(R.id.actualizar)
-        nombreDolar = findViewById(R.id.nombre_dolar)
         tituloCotizacion = findViewById(R.id.titulo_cotizacion)
-        valorDolar = findViewById(R.id.valor_dolar)
-        detalleDolar = findViewById(R.id.detalle_dolar)
-        valorReal = findViewById(R.id.valor_real)
-        detalleReal = findViewById(R.id.detalle_real)
+        filasCotizacion = findViewById(R.id.filas_cotizacion)
 
-        prepararCampos()
         casa = elegir(R.id.selector_dolar, CASAS, almacen.casa) { casa = it; almacen.casa = it }
         valor = elegir(R.id.selector_valor, VALORES, almacen.valor) { valor = it; almacen.valor = it }
         actualizar.setOnClickListener { descargar() }
+        agregar.setOnClickListener { elegirMoneda() }
         prepararCierre()
 
-        // La última cotización guardada se muestra al instante; la nueva llega en onStart.
-        datos = almacen.cargar()
+        // Las últimas cotizaciones guardadas se muestran al instante; las nuevas llegan en onStart.
+        val monedas = almacen.monedas
+        cotizaciones = Cotizaciones(
+            almacen.cargarArgentina(),
+            almacen.cargarMundo(),
+            monedas.filter { it.origen == Origen.CRIPTO }.mapNotNull { m -> almacen.cargarCripto(m.codigo)?.let { m.codigo to it } }.toMap(),
+        )
+        monedas.forEach { ponerTarjeta(it) }
+        origen = monedas.first().codigo
+        mostrarMonedas()
         mostrarCotizaciones()
         mostrarEstado()
     }
@@ -104,17 +120,19 @@ class MainActivity : Activity() {
         principal.removeCallbacks(refresco)
     }
 
+    // Los montos tienen el guardado automático apagado (las tarjetas se arman en código): se guarda solo el escrito.
     override fun onSaveInstanceState(estado: Bundle) {
         super.onSaveInstanceState(estado)
-        estado.putString(ORIGEN, origen.name)
+        estado.putString(ORIGEN, origen)
+        estado.putString(MONTO, tarjetas[origen]?.monto?.text?.toString())
     }
 
-    /** Si Android recrea la pantalla (por ejemplo, al pasar a modo oscuro), los campos vuelven sin recalcularse. */
+    /** Si Android recrea la pantalla (por ejemplo, al pasar a modo oscuro), vuelve el monto escrito y se recalcula el resto. */
     override fun onRestoreInstanceState(estado: Bundle) {
-        cambiandoTexto = true
         super.onRestoreInstanceState(estado)
-        cambiandoTexto = false
-        estado.getString(ORIGEN)?.let { origen = Moneda.valueOf(it) }
+        val tarjeta = tarjetas[estado.getString(ORIGEN)] ?: return
+        origen = tarjeta.moneda.codigo
+        ponerTexto(tarjeta.monto, estado.getString(MONTO).orEmpty())
         convertir()
     }
 
@@ -134,43 +152,119 @@ class MainActivity : Activity() {
         cerrar()
     }
 
-    // ---- Campos y conversión ----
+    // ---- Monedas en pantalla ----
 
-    private fun prepararCampos() {
-        val teclado = getSystemService(InputMethodManager::class.java)
-        val tarjetas = mapOf(Moneda.ARS to R.id.tarjeta_ars, Moneda.BRL to R.id.tarjeta_brl, Moneda.USD to R.id.tarjeta_usd)
-        for ((moneda, campo) in campos) {
-            campo.addTextChangedListener(Escritura(moneda))
-            campo.setOnFocusChangeListener { _, foco -> alCambiarFoco(campo, foco) }
-            campo.setOnEditorActionListener { _, accion, _ ->
-                if (accion != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
-                teclado.hideSoftInputFromWindow(campo.windowToken, 0)
-                campo.clearFocus()
-                true
-            }
-            // Tocar cualquier parte de la tarjeta lleva al campo.
-            findViewById<View>(tarjetas.getValue(moneda)).setOnClickListener {
-                campo.requestFocus()
-                teclado.showSoftInput(campo, InputMethodManager.SHOW_IMPLICIT)
-            }
+    private fun ponerTarjeta(moneda: Moneda) {
+        val vista = layoutInflater.inflate(R.layout.tarjeta_moneda, contenedorMonedas, false)
+        val tarjeta = Tarjeta(moneda, vista, vista.findViewById(R.id.nombre), vista.findViewById(R.id.monto), vista.findViewById(R.id.quitar))
+        vista.findViewById<TextView>(R.id.bandera).text = Nombres.bandera(moneda)
+        vista.findViewById<TextView>(R.id.codigo).text = moneda.codigo
+        tarjeta.nombre.text = nombre(moneda)
+
+        val monto = tarjeta.monto
+        monto.id = View.generateViewId()
+        monto.isSaveEnabled = false
+        monto.tag = "monto_" + moneda.codigo
+        tarjeta.nombre.labelFor = monto.id
+        monto.addTextChangedListener(Escritura(tarjeta))
+        monto.setOnFocusChangeListener { _, foco -> alCambiarFoco(tarjeta, foco) }
+        monto.setOnEditorActionListener { _, accion, _ ->
+            if (accion != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
+            teclado.hideSoftInputFromWindow(monto.windowToken, 0)
+            monto.clearFocus()
+            true
         }
+        // Tocar cualquier parte de la tarjeta lleva al campo.
+        vista.setOnClickListener {
+            monto.requestFocus()
+            teclado.showSoftInput(monto, InputMethodManager.SHOW_IMPLICIT)
+        }
+        tarjeta.quitar.tag = "quitar_" + moneda.codigo
+        tarjeta.quitar.contentDescription = getString(R.string.quitar_moneda, nombres.nombre(moneda))
+        tarjeta.quitar.setOnClickListener { quitarMoneda(moneda.codigo) }
+
+        contenedorMonedas.addView(vista)
+        tarjetas[moneda.codigo] = tarjeta
     }
+
+    private fun elegirMoneda() {
+        val vista = layoutInflater.inflate(R.layout.dialogo_agregar, null)
+        val lista = vista.findViewById<ListView>(R.id.lista)
+        val adaptador = ListaMonedas(this, nombres, Catalogo.TODAS.filter { it.codigo !in tarjetas })
+        lista.adapter = adaptador
+        val dialogo = AlertDialog.Builder(this)
+            .setTitle(R.string.agregar_titulo)
+            .setView(vista)
+            .setNegativeButton(R.string.cancelar, null)
+            .create()
+        lista.setOnItemClickListener { _, _, posicion, _ ->
+            val moneda = adaptador.getItem(posicion) ?: return@setOnItemClickListener
+            dialogo.dismiss()
+            agregarMoneda(moneda)
+        }
+        vista.findViewById<EditText>(R.id.buscador).addTextChangedListener(object : CambioDeTexto() {
+            override fun afterTextChanged(texto: Editable) = adaptador.filtrar(texto.toString())
+        })
+        dialogo.show()
+    }
+
+    private fun agregarMoneda(moneda: Moneda) {
+        if (tarjetas.size >= Catalogo.MAXIMO || moneda.codigo in tarjetas) return
+        if (moneda.origen == Origen.CRIPTO && moneda.codigo !in cotizaciones.criptos) {
+            almacen.cargarCripto(moneda.codigo)?.let { cotizaciones = cotizaciones.copy(criptos = cotizaciones.criptos + (moneda.codigo to it)) }
+        }
+        ponerTarjeta(moneda)
+        guardarMonedas()
+        mostrarMonedas()
+        // Su monto se calcula ya con lo guardado, y se pide su cotización al día.
+        mostrarCotizaciones()
+        if (moneda.origen != Origen.PESO) descargar()
+    }
+
+    private fun quitarMoneda(codigo: String) {
+        if (tarjetas.size <= Catalogo.MINIMO) return
+        val tarjeta = tarjetas.remove(codigo) ?: return
+        contenedorMonedas.removeView(tarjeta.vista)
+        if (origen == codigo) origen = tarjetas.keys.first()
+        guardarMonedas()
+        mostrarMonedas()
+        mostrarCotizaciones()
+    }
+
+    private fun guardarMonedas() {
+        almacen.monedas = tarjetas.values.map { it.moneda }
+    }
+
+    /** Hasta [Catalogo.MAXIMO] monedas y al menos [Catalogo.MINIMO]; el selector del dólar, solo si se usa. */
+    private fun mostrarMonedas() {
+        agregar.visibility = if (tarjetas.size < Catalogo.MAXIMO) View.VISIBLE else View.GONE
+        val sePuedeQuitar = tarjetas.size > Catalogo.MINIMO
+        tarjetas.values.forEach { it.quitar.visibility = if (sePuedeQuitar) View.VISIBLE else View.GONE }
+        val usaDolar = tarjetas.values.any { it.moneda.origen == Origen.DOLAR || it.moneda.origen == Origen.MUNDO }
+        etiquetaDolar.visibility = if (usaDolar) View.VISIBLE else View.GONE
+        selectorDolar.visibility = if (usaDolar) View.VISIBLE else View.GONE
+    }
+
+    /** El nombre en pantalla: el dólar lleva el tipo elegido (Dólar blue). */
+    private fun nombre(moneda: Moneda): String =
+        if (moneda.origen == Origen.DOLAR) getString(R.string.dolar_casa, getString(NOMBRES_CASAS.getValue(casa)))
+        else nombres.nombre(moneda)
+
+    // ---- Montos y conversión ----
 
     /** Con el foco, el monto queda sin separador de miles para editarlo; sin el foco, con separador. */
-    private fun alCambiarFoco(campo: EditText, foco: Boolean) {
-        val valor = Formato.leer(campo.text.toString()) ?: return
-        ponerTexto(campo, if (foco) Formato.editable(valor) else Formato.mostrar(valor))
-        if (foco) campo.selectAll()
+    private fun alCambiarFoco(tarjeta: Tarjeta, foco: Boolean) {
+        val valor = Formato.leer(tarjeta.monto.text.toString()) ?: return
+        val decimales = tarjeta.moneda.decimales
+        ponerTexto(tarjeta.monto, if (foco) Formato.editable(valor, decimales) else Formato.mostrar(valor, decimales))
+        if (foco) tarjeta.monto.selectAll()
     }
 
-    private inner class Escritura(private val moneda: Moneda) : TextWatcher {
-        override fun beforeTextChanged(s: CharSequence, inicio: Int, cuenta: Int, despues: Int) = Unit
-        override fun onTextChanged(s: CharSequence, inicio: Int, antes: Int, cuenta: Int) = Unit
-
+    private inner class Escritura(private val tarjeta: Tarjeta) : CambioDeTexto() {
         override fun afterTextChanged(texto: Editable) {
             if (cambiandoTexto) return
             val escrito = texto.toString()
-            val limpio = Formato.normalizar(escrito)
+            val limpio = Formato.normalizar(escrito, tarjeta.moneda.decimales)
             if (limpio != escrito) {
                 // Se corrige en el lugar, sin setText, para que el teclado no se reinicie.
                 val cursor = Selection.getSelectionEnd(texto) + limpio.length - escrito.length
@@ -179,25 +273,23 @@ class MainActivity : Activity() {
                 cambiandoTexto = false
                 Selection.setSelection(texto, cursor.coerceIn(0, limpio.length))
             }
-            origen = moneda
+            origen = tarjeta.moneda.codigo
             convertir()
         }
     }
 
-    /** Calcula los otros dos campos a partir del que se escribió, con el dólar elegido, el real oficial y el valor elegido. */
+    /** Calcula las otras monedas a partir de la que se escribió, con el dólar y el valor elegidos. */
     private fun convertir() {
-        val dolar = datos?.dolares?.get(casa)?.valor(valor)
-        val real = datos?.real?.valor(valor)
-        val monto = Formato.leer(campos.getValue(origen).text.toString())
-        val resultado = if (monto == null || dolar == null || real == null) null
-        else Conversor.convertir(monto, origen, dolar, real)
-        for ((moneda, campo) in campos) {
-            if (moneda == origen) continue
-            val valor = resultado?.get(moneda)
-            ponerTexto(campo, when {
-                valor == null -> ""
-                campo.hasFocus() -> Formato.editable(valor)
-                else -> Formato.mostrar(valor)
+        val de = tarjetas[origen] ?: return
+        val monto = Formato.leer(de.monto.text.toString())
+        for (tarjeta in tarjetas.values) {
+            if (tarjeta === de) continue
+            val resultado = monto?.let { cotizaciones.convertir(it, de.moneda, tarjeta.moneda, casa, valor) }
+            val decimales = tarjeta.moneda.decimales
+            ponerTexto(tarjeta.monto, when {
+                resultado == null -> ""
+                tarjeta.monto.hasFocus() -> Formato.editable(resultado, decimales)
+                else -> Formato.mostrar(resultado, decimales)
             })
         }
     }
@@ -231,73 +323,99 @@ class MainActivity : Activity() {
 
     private fun descargar() {
         principal.removeCallbacks(refresco)
-        if (descargando) return
+        if (descargando) {
+            pendiente = true
+            return
+        }
         descargando = true
         mostrarEstado()
+        val monedas = tarjetas.values.map { it.moneda }
+        val actuales = cotizaciones
         val hilo = ejecutor ?: Executors.newSingleThreadExecutor().also { ejecutor = it }
         hilo.execute {
-            val (nuevos, error) = try {
-                val respuesta = Fuente.descargar()
-                val ahora = System.currentTimeMillis()
-                val leidos = Fuente.leer(respuesta.dolares, respuesta.real, ahora)
-                almacen.guardar(respuesta, ahora)
-                Pair(leidos, null)
-            } catch (e: IOException) {
-                Pair(null, Fallo.SIN_CONEXION)
-            } catch (e: FuenteInvalida) {
-                Pair(null, Fallo.FUENTE)
-            }
-            principal.post { terminarDescarga(nuevos, error) }
+            val resultado = actualizacion.ejecutar(monedas, actuales, System.currentTimeMillis())
+            principal.post { terminarDescarga(resultado) }
         }
     }
 
-    private fun terminarDescarga(nuevos: Datos?, error: Fallo?) {
+    private fun terminarDescarga(resultado: Resultado) {
         if (isDestroyed) return
         descargando = false
-        fallo = error
-        if (nuevos != null) {
-            datos = nuevos
-            alDia = true
-        }
+        // Se suman a lo que hay: mientras tanto pudo haberse agregado una cripto con su cotización guardada.
+        val nuevas = resultado.cotizaciones
+        cotizaciones = Cotizaciones(nuevas.argentina, nuevas.mundo, cotizaciones.criptos + nuevas.criptos)
+        problemas = resultado.problemas
+        if (problemas.isEmpty()) alDia = System.currentTimeMillis()
         mostrarCotizaciones()
         mostrarEstado()
-        if (visible) principal.postDelayed(refresco, INTERVALO_MS)
+        if (pendiente) {
+            pendiente = false
+            descargar()
+        } else if (visible) {
+            principal.postDelayed(refresco, INTERVALO_MS)
+        }
     }
 
+    /** El panel con la cotización de cada moneda en pantalla (menos el peso) y la conversión. */
     private fun mostrarCotizaciones() {
-        val dolar = datos?.dolares?.get(casa)
-        val real = datos?.real
         tituloCotizacion.text = getString(R.string.cotizacion_titulo, getString(NOMBRES_VALORES.getValue(valor)))
-        nombreDolar.text = getString(R.string.dolar_casa, getString(NOMBRES_CASAS.getValue(casa)))
-        valorDolar.text = dolar?.valor(valor)?.let { Formato.pesos(it) } ?: getString(R.string.sin_dato)
-        detalleDolar.text = dolar?.let { detalle(it) } ?: ""
-        valorReal.text = real?.valor(valor)?.let { Formato.pesos(it) } ?: getString(R.string.sin_dato)
-        detalleReal.text = real?.let { detalle(it) } ?: ""
+        filasCotizacion.removeAllViews()
+        for (tarjeta in tarjetas.values) {
+            val moneda = tarjeta.moneda
+            tarjeta.nombre.text = nombre(moneda)
+            if (moneda.origen == Origen.PESO) continue
+            val fila = layoutInflater.inflate(R.layout.fila_cotizacion, filasCotizacion, false)
+            fila.tag = "fila_" + moneda.codigo
+            fila.findViewById<TextView>(R.id.fila_nombre).text = nombre(moneda)
+            fila.findViewById<TextView>(R.id.fila_valor).text =
+                cotizaciones.pesosPor(moneda, casa, valor)?.let { Formato.pesos(it) } ?: getString(R.string.sin_dato)
+            fila.findViewById<TextView>(R.id.fila_detalle).text = detalle(moneda)
+            filasCotizacion.addView(fila)
+        }
         convertir()
     }
 
-    private fun detalle(cotizacion: Cotizacion): String {
-        val compra = cotizacion.compraValida?.let { Formato.pesos(it) } ?: getString(R.string.sin_dato)
-        return getString(R.string.detalle_cotizacion, compra, Formato.pesos(cotizacion.venta), Formato.diaYHora(cotizacion.fecha))
+    private fun detalle(moneda: Moneda): String = when (moneda.origen) {
+        Origen.PESO -> ""
+        Origen.DOLAR -> cotizaciones.dolar(casa)?.let { compraYVenta(it) }.orEmpty()
+        Origen.OFICIAL -> cotizaciones.argentina?.oficiales?.get(moneda.codigo)?.let { compraYVenta(it) }.orEmpty()
+        Origen.CRIPTO -> cotizaciones.criptos[moneda.codigo]?.let {
+            val exchanges = resources.getQuantityString(R.plurals.exchanges, it.exchanges, it.exchanges)
+            getString(R.string.detalle_cripto, compra(it.cotizacion), Formato.pesos(it.cotizacion.venta), exchanges, Formato.diaYHora(it.cotizacion.fecha))
+        }.orEmpty()
+        Origen.MUNDO -> {
+            val unidades = cotizaciones.porDolar(moneda)
+            val mundo = cotizaciones.mundo
+            if (unidades == null || mundo == null) ""
+            else getString(R.string.detalle_mundo, Formato.mostrar(unidades), moneda.codigo, getString(NOMBRES_CASAS.getValue(casa)), Formato.diaYHora(mundo.actualizado))
+        }
     }
 
+    private fun compraYVenta(cotizacion: Cotizacion): String =
+        getString(R.string.detalle_cotizacion, compra(cotizacion), Formato.pesos(cotizacion.venta), Formato.diaYHora(cotizacion.fecha))
+
+    private fun compra(cotizacion: Cotizacion): String = cotizacion.compraValida?.let { Formato.pesos(it) } ?: getString(R.string.sin_dato)
+
     private fun mostrarEstado() {
-        val ultimos = datos
-        val error = fallo
         actualizar.isEnabled = !descargando
         actualizar.setText(if (descargando) R.string.actualizando else R.string.actualizar)
+        // Si alguna fuente falló, se avisa con la fecha de la cotización guardada más vieja de las que fallaron.
+        val guardadaDel = problemas.mapNotNull { it.guardadaDel }.minOrNull()
+        val primera = problemas.firstOrNull()
+        val ultima = cotizaciones.ultimaObtenida()
         estado.text = when {
-            error == Fallo.SIN_CONEXION && ultimos != null -> getString(R.string.estado_sin_conexion, Formato.diaYHora(ultimos.obtenido))
-            error == Fallo.FUENTE && ultimos != null -> getString(R.string.estado_fuente, Formato.diaYHora(ultimos.obtenido))
-            error == Fallo.SIN_CONEXION -> getString(R.string.estado_sin_conexion_sin_datos)
-            error == Fallo.FUENTE -> getString(R.string.estado_fuente_sin_datos)
-            ultimos == null -> getString(R.string.estado_buscando)
-            alDia -> getString(R.string.estado_al_dia, Formato.hora(ultimos.obtenido))
-            // Al abrir, hasta que llega la nueva, se ve cuándo se obtuvo la guardada.
-            else -> getString(R.string.estado_guardada, Formato.diaYHora(ultimos.obtenido))
+            primera == null && alDia > 0 -> getString(R.string.estado_al_dia, Formato.hora(alDia))
+            // Al abrir, hasta que llegan las nuevas, se ve cuándo se obtuvieron las guardadas.
+            primera == null && ultima != null -> getString(R.string.estado_guardada, Formato.diaYHora(ultima))
+            primera == null -> getString(R.string.estado_buscando)
+            problemas.any { it.sinConexion } && guardadaDel != null -> getString(R.string.estado_sin_conexion, Formato.diaYHora(guardadaDel))
+            problemas.any { it.sinConexion } -> getString(R.string.estado_sin_conexion_sin_datos)
+            guardadaDel != null -> getString(R.string.estado_fuente, primera.fuente, Formato.diaYHora(guardadaDel))
+            else -> getString(R.string.estado_fuente_sin_datos, primera.fuente)
         }
-        filaEstado.setBackgroundResource(if (error != null) R.drawable.estado_aviso else R.drawable.estado_normal)
-        estado.setTextColor(getColor(if (error != null) R.color.aviso_texto else R.color.texto_secundario))
+        val conAviso = primera != null
+        filaEstado.setBackgroundResource(if (conAviso) R.drawable.estado_aviso else R.drawable.estado_normal)
+        estado.setTextColor(getColor(if (conAviso) R.color.aviso_texto else R.color.texto_secundario))
     }
 
     // ---- Ventana y cierre ----
@@ -339,10 +457,17 @@ class MainActivity : Activity() {
         finishAndRemoveTask()
     }
 
+    /** Un TextWatcher que solo escucha el final del cambio. */
+    private abstract class CambioDeTexto : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence, inicio: Int, cuenta: Int, despues: Int) = Unit
+        override fun onTextChanged(s: CharSequence, inicio: Int, antes: Int, cuenta: Int) = Unit
+    }
+
     private companion object {
         /** Cada cuánto se actualizan las cotizaciones mientras la app está a la vista. */
         const val INTERVALO_MS = 60_000L
         const val ORIGEN = "origen"
+        const val MONTO = "monto"
 
         /** Las casas de DolarApi que se pueden elegir. */
         val CASAS = mapOf(

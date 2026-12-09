@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Alto de la lista del diálogo para agregar monedas: entra con el teclado abierto. -->
+    <dimen name="alto_lista_monedas">360dp</dimen>
+</resources>

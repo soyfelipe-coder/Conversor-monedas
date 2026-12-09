@@ -6,57 +6,95 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-
-/** Una cotización en pesos. [fecha] es la de la fuente, en ISO. */
-class Cotizacion(val compra: Double, val venta: Double, val fecha: String) {
-
-    /** La compra, si la fuente la informó. */
-    val compraValida: Double? get() = compra.takeIf { it > 0 }
-
-    /** El valor con el que se convierte; null si hace falta la compra y la fuente no la informó. */
-    fun valor(tipo: Valor): Double? = when (tipo) {
-        Valor.VENTA -> venta
-        Valor.COMPRA -> compraValida
-        Valor.PROMEDIO -> compraValida?.let { (it + venta) / 2 }
-    }
-}
-
-/** Las cotizaciones del dólar por casa (oficial, blue, bolsa, tarjeta...) y la del real, obtenidas en [obtenido]. */
-class Datos(val dolares: Map<String, Cotizacion>, val real: Cotizacion, val obtenido: Long)
+import java.time.Instant
+import java.util.Locale
 
 /** La fuente respondió, pero con un error o con datos que no se entienden. */
 class FuenteInvalida(mensaje: String) : Exception(mensaje)
 
-/** Las cotizaciones de DolarApi.com: gratuita y sin clave. */
+/**
+ * Las tres fuentes de cotizaciones, gratuitas y sin clave: DolarApi, ExchangeRate-API y CriptoYa.
+ * Descargar lanza [IOException] si no hay conexión y [FuenteInvalida] si la fuente responde mal;
+ * leer lanza [FuenteInvalida] si el JSON no tiene lo que se espera.
+ */
 object Fuente {
 
-    const val BASE_DOLARAPI = "https://dolarapi.com/v1/"
+    const val DOLARAPI = "https://dolarapi.com/v1/"
+    const val EXCHANGERATE = "https://open.er-api.com/v6/"
+    const val CRIPTOYA = "https://criptoya.com/api/"
     private const val ESPERA_MS = 8000
 
-    /** Dirección de la API; las pruebas la cambian por un servidor local. */
+    /** Los precios de un exchange que tienen más de un día respecto del más nuevo no se usan. */
+    private const val ANTIGUEDAD_MAXIMA_S = 24 * 60 * 60L
+
+    // Direcciones de las APIs; las pruebas las cambian por un servidor local.
     @Volatile
-    internal var base = BASE_DOLARAPI
+    internal var baseDolarApi = DOLARAPI
 
-    /** Lo que devolvió la fuente, tal cual, para guardarlo como la última cotización. */
-    class Respuesta(val dolares: String, val real: String)
+    @Volatile
+    internal var baseMundo = EXCHANGERATE
 
-    /** Lanza [IOException] si no hay conexión y [FuenteInvalida] si la fuente responde mal. */
-    fun descargar(): Respuesta = Respuesta(pedir(base + "dolares"), pedir(base + "cotizaciones/brl"))
+    @Volatile
+    internal var baseCripto = CRIPTOYA
 
-    /** Lanza [FuenteInvalida] si el JSON no tiene lo que se espera. */
-    fun leer(dolares: String, real: String, obtenido: Long): Datos {
-        try {
-            val lista = JSONArray(dolares)
-            val porCasa = HashMap<String, Cotizacion>(lista.length())
-            for (i in 0 until lista.length()) {
-                val dolar = lista.getJSONObject(i)
-                porCasa[dolar.getString("casa")] = cotizacion(dolar)
-            }
-            if (porCasa.isEmpty()) throw FuenteInvalida("No vino ninguna cotización del dólar")
-            return Datos(porCasa, cotizacion(JSONObject(real)), obtenido)
-        } catch (e: JSONException) {
-            throw FuenteInvalida("JSON inesperado: ${e.message}")
+    /** Lo que devolvió DolarApi, tal cual, para guardarlo como la última cotización. */
+    class RespuestaArgentina(val dolares: String, val oficiales: String)
+
+    fun descargarArgentina() = RespuestaArgentina(pedir(baseDolarApi + "dolares"), pedir(baseDolarApi + "cotizaciones"))
+
+    fun descargarMundo(): String = pedir(baseMundo + "latest/USD")
+
+    fun descargarCripto(codigo: String): String = pedir(baseCripto + codigo.lowercase(Locale.ROOT) + "/ars/1")
+
+    fun leerArgentina(dolares: String, oficiales: String, obtenido: Long): Argentina = json {
+        val porCasa = porClave(JSONArray(dolares), "casa")
+        if (porCasa.isEmpty()) throw FuenteInvalida("DolarApi: no vino ninguna cotización del dólar")
+        Argentina(porCasa, porClave(JSONArray(oficiales), "moneda"), obtenido)
+    }
+
+    fun leerMundo(texto: String, obtenido: Long): Mundo = json {
+        val raiz = JSONObject(texto)
+        if (raiz.optString("result") != "success") throw FuenteInvalida("ExchangeRate-API: ${raiz.optString("error-type")}")
+        val tasas = raiz.getJSONObject("rates")
+        val porDolar = HashMap<String, Double>(tasas.length())
+        for (codigo in tasas.keys()) porDolar[codigo] = tasas.getDouble(codigo)
+        Mundo(porDolar, raiz.getLong("time_last_update_unix") * 1000, raiz.getLong("time_next_update_unix") * 1000, obtenido)
+    }
+
+    /** Toma la mediana de las compras y de las ventas de los exchanges con precio, para que uno raro no la mueva. */
+    fun leerCripto(texto: String, obtenido: Long): Cripto = json {
+        val raiz = JSONObject(texto)
+        val precios = raiz.keys().asSequence().mapNotNull { raiz.optJSONObject(it) }
+            .filter { it.optDouble("ask") > 0 && it.optDouble("bid") > 0 }
+            .toList()
+        val masNuevo = precios.maxOfOrNull { it.optLong("time") } ?: 0
+        val vigentes = precios.filter { masNuevo - it.optLong("time") <= ANTIGUEDAD_MAXIMA_S }
+        if (vigentes.isEmpty()) throw FuenteInvalida("CriptoYa: ningún exchange con precio")
+        val fecha = if (masNuevo > 0) Instant.ofEpochSecond(masNuevo).toString() else ""
+        val cotizacion = Cotizacion(mediana(vigentes.map { it.getDouble("bid") }), mediana(vigentes.map { it.getDouble("ask") }), fecha)
+        Cripto(cotizacion, vigentes.size, obtenido)
+    }
+
+    internal fun mediana(valores: List<Double>): Double {
+        val ordenados = valores.sorted()
+        val medio = ordenados.size / 2
+        return if (ordenados.size % 2 == 1) ordenados[medio] else (ordenados[medio - 1] + ordenados[medio]) / 2
+    }
+
+    private inline fun <T> json(lectura: () -> T): T = try {
+        lectura()
+    } catch (e: JSONException) {
+        throw FuenteInvalida("JSON inesperado: ${e.message}")
+    }
+
+    /** Las cotizaciones de una lista de DolarApi, por el valor de [clave] ("casa" o "moneda"). */
+    private fun porClave(lista: JSONArray, clave: String): Map<String, Cotizacion> {
+        val resultado = HashMap<String, Cotizacion>(lista.length())
+        for (i in 0 until lista.length()) {
+            val item = lista.getJSONObject(i)
+            resultado[item.getString(clave)] = cotizacion(item)
         }
+        return resultado
     }
 
     private fun cotizacion(json: JSONObject): Cotizacion {
